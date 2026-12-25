@@ -16,5 +16,7 @@ export function load(n){return unpack(store.get(K(n)))||unpack(store.get(K(n)+'.
 export const slots=()=>[0,1,2,3].map(load);
 export const exportCode=()=>{save(0);return btoa(unescape(encodeURIComponent(pack(G.S))))};
 export const importCode=t=>{try{return unpack(decodeURIComponent(escape(atob(t.trim()))))}catch{return null}};
+// One more copy outside the slots, made before the first miracle.
+export const keep=S=>store.set('imperium.before',pack(S));export const kept=()=>unpack(store.get('imperium.before'));
 export const saveOpt=()=>store.set('imperium.opt',JSON.stringify(G.opt));
 export function loadOpt(){try{Object.assign(G.opt,JSON.parse(store.get('imperium.opt'))||{})}catch{}}

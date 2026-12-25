@@ -1,4 +1,8 @@
 # Изменения
+## 0.9.2
+- Will of the gods: a hidden screen for the owner, opened by a secret word in the settings. It changes the hero, money, items, ranks, people, property, places, time and quests. Only a fingerprint of the word is in the code.
+- Long journeys now settle every day on its own date, so weekly and monthly pay and income are counted correctly.
+
 ## 0.9.1
 - People are drawn by hand again, as in the first versions, with the newer smooth motion. Settings: Drawn / 3D.
 - No arrows, footprints or marks in the street by default; the goal is one quiet line. Settings: Markers.
