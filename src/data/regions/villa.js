@@ -1,0 +1,9 @@
+import {M,H,P,brazier,stall,amph,crate,scatter,inR,wob,onPath} from './kit.js';
+// The Ager Falernus: vineyards of the best wine in Italy and the estate the player may own.
+const ways=[[[2,24],[50,24]],[[25,24],[25,18]],[[25,24],[25,44]],[[38,24],[42,16]]];
+function mat(x,y){const w=wob(x,y);if(onPath(ways,x,y,1+w*.4))return M.DIRT;if(inR(x,y,15.6,8,33,20.6))return M.FLAG;if(inR(x,y,6,27+w*.3,23.4,43)||inR(x,y,27,27+w*.3,44,43))return M.FIELD;if(Math.hypot((x-9)*.8,y-12)<3.2+w*1.3)return M.WATER;return M.GRASS}
+const vines=[];for(let y=28;y<43;y+=1.8)for(const x of[7,12.4,17.8,28,33.4,38.6])vines.push(P('vines',x,y,4.6,.4,.85));
+const buildings=[H(17,8,31,13.4,2.7,1,'y',{id:'manor'}),H(17,13.4,20.6,19,2.4,1,'x',{id:'wing'}),H(39,10,46,15,2.3,2,'y',{shop:1,id:'press'}),H(40,18,44.6,21.4,1.9,7,'x',{id:'hands'})];
+const props=[...vines,P('colon',20.7,13.8,1.4,5.2,2.3,{over:1}),{k:'porch',ax:'y',over:1,x0:22.4,y0:13.4,x1:30.6,y1:14.7,h:2.1},P('fountain',24,16.4,2,1.4,1.3),P('statue',29,17,.9,.9,2.3,{v:1}),P('statue',22.6,19.6,.9,.9,2.3,{v:1}),amph(38,13),amph(38,14),amph(46.4,14),crate(46.4,12),P('hay',36,19,1.6,1.4,1.2),P('well',34.6,16.4,1.3,1.3,.9),P('cart',35,21.4,2,1,.9),brazier(26.6,20),brazier(31.4,14.6),P('table',27,18.6,1.5,.6,.5)];
+export default()=>{const R={id:'villa',size:52,mat,buildings,props,amb:'farm',spawn:[25,22.4],exits:[[2.4,24],[49.6,24]],places:[{id:'manor',x:26,y:20},{id:'vineyard',x:25,y:32},{id:'press',x:42.4,y:16.4}],doors:[{x:24,y:14.4,to:'villain',prop:'manor'}],lamps:[[24,14,1.5,140],[42,15.4,1.4,110]],smoke:[[41,11,3]]};
+ R.trees=scatter(R,5,1500,150,(x,y,r)=>{const e=x<5||y<6||x>47||y>45;if(!e&&r()>.2)return null;const q=r();return q<.45?'olive':q<.75?'cypress':q<.88?'pine':'bush'});for(let y=20.4;y>14;y-=1.8)R.trees.push({x:33.6,y,k:'cypress',v:1});return R};

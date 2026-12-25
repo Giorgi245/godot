@@ -3,9 +3,11 @@ import {G,VERSION,newState} from '../core/state.js';
 const mem={};const store={get(k){try{return localStorage.getItem(k)??mem[k]??null}catch{return mem[k]??null}},set(k,v){mem[k]=v;try{localStorage.setItem(k,v);return true}catch{return false}},del(k){delete mem[k];try{localStorage.removeItem(k)}catch{}}};
 const sum=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return(h>>>0).toString(36)};
 const pack=o=>{const s=JSON.stringify(o);return sum(s)+'|'+s};
-const unpack=t=>{if(!t)return null;const i=t.indexOf('|'),s=t.slice(i+1);if(sum(s)!==t.slice(0,i))return null;try{const o=JSON.parse(s);return o&&o.v<=VERSION?{...newState(),...o}:null}catch{return null}};
+const unpack=t=>{if(!t)return null;const i=t.indexOf('|'),s=t.slice(i+1);if(sum(s)!==t.slice(0,i))return null;try{const o=JSON.parse(s);return o&&o.v<=VERSION?merge(o):null}catch{return null}};
+// Older saves gain new fields; nested tables are merged one by one.
+const merge=o=>{const n=newState(),r={...n,...o,v:VERSION};for(const k of['skills','rep','flags','arena','army','glad','legion','pol','hist','inj'])r[k]={...n[k],...o[k]};if(!Array.isArray(r.army.units))r.army.units=[];delete r.market;return r};
 const K=n=>'imperium.slot'+n;
-export function save(n){if(G.fight)return false;const p=G.player,S=G.S;S.x=p.x;S.y=p.y;S.a=p.a;S.hp=p.hp;S.stamp=Date.now();const old=store.get(K(n));if(unpack(old))store.set(K(n)+'.bak',old);const c=pack(S),ok=store.set(K(n),c);push(n,c);return ok||!!cloud}
+export function save(n){const p=G.player,S=G.S;if(G.fight||!p||S.region==='field'||S.region==='road'&&G.enc)return false;S.x=p.x;S.y=p.y;S.a=p.a;S.hp=p.hp;S.stamp=Date.now();const old=store.get(K(n));if(unpack(old))store.set(K(n)+'.bak',old);const c=pack(S),ok=store.set(K(n),c);push(n,c);return ok||!!cloud}
 // When the page runs as a claude.ai artifact, slots are mirrored to the player's private storage there.
 let cloud=null;const queue={},busy={};
 async function push(n,c){queue[n]=c;if(!cloud||busy[n])return;busy[n]=1;try{while(queue[n]){const v=queue[n];queue[n]=null;await cloud.doc('slot'+n).set({save:v})}}catch{}busy[n]=0}

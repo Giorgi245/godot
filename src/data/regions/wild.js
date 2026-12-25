@@ -1,0 +1,9 @@
+import {M,P,brazier,crate,scatter,inR,wob,onPath} from './kit.js';import {rng,noise} from '../../core/math.js';
+// Roadside map for encounters, different on every journey, and the open field for battles.
+export function road(seed=1,theme='wood'){const r=rng(seed*97+5),a=r()*6,ry=x=>21+Math.sin(x*.14+a)*2.6,rock=theme==='hill'?.6:.78;
+ const mat=(x,y)=>{const w=wob(x,y);if(Math.abs(y-ry(x))<1.2+w*.25)return theme==='hill'?M.DIRT:M.ROAD;if(theme==='coast'&&y>34+w*2+Math.sin(x*.2)*1.5)return y>36.5+w*2?M.WATER:M.SAND;if(Math.hypot(x-22,y-ry(22)-5)<3+w*2)return M.DIRT;if(noise(x*.3+seed,y*.3)>rock)return M.ROCK;return M.GRASS};
+ const props=[];for(let i=0;i<30;i++){const x=2+r()*38,y=2+r()*36;if(mat(x+.7,y+.7)===M.ROCK&&!props.some(p=>Math.abs(p.x0-x)<2.2&&Math.abs(p.y0-y)<2.2))props.push(P('rock',x,y,1+r()*1.2,.9+r(),.7+r()*1.5,{s:i+seed}))}
+ props.push(P('fire',21.6,ry(22)+5,.6,.6,.3),P('milestone',12,ry(12)-2,.5,.5,1.3));if(r()<.5)props.push(P('ruin',28,ry(28)-7,3.4,2.4,1.5,{s:seed%9}));if(r()<.4)props.push(P('tomb',33,ry(33)-3.4,1.2,1.2,1.8));
+ const R={id:'road',size:44,mat,buildings:[],props,amb:theme==='coast'?'port':'forest',sea:theme==='coast',spawn:[4,ry(4)],exits:[[42,ry(42)],[2,ry(2)]],places:[],doors:[],lamps:[[21.9,ry(22)+5.3,.4,190]],smoke:[]};
+ R.trees=scatter(R,seed*3+1,1500,theme==='hill'?120:190,(x,y,r)=>{if(Math.abs(y-ry(x))<2.6||Math.hypot(x-22,y-ry(22)-5)<4.4)return null;const q=r();return theme==='hill'?(q<.5?'fir':q<.8?'pine':'bush'):theme==='coast'?(q<.5?'pine':q<.7?'olive':'bush'):(q<.55?'oak':q<.75?'pine':q<.85?'cypress':'bush')},()=>1.6);return R}
+export function field(seed=1){const mat=(x,y)=>noise(x*.2+seed,y*.2)>.7?M.DIRT:M.GRASS;const R={id:'field',size:80,mat,buildings:[],props:[],amb:'battle',spawn:[40,60],exits:[],places:[],doors:[],lamps:[],smoke:[],trees:[]};R.trees=scatter(R,seed+9,900,150,(x,y,r)=>(x>10&&x<70&&y>10&&y<70)?null:r()<.6?'oak':'bush',()=>1.8);return R}

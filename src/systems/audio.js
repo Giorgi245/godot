@@ -1,4 +1,4 @@
-import {G,hour} from '../core/state.js';
+import {G,hour} from '../core/state.js';import {R} from '../data/map.js';
 // All sound is synthesised: no external files.
 let A=null,out,mus,amb,noiseB,wind,crowd,water,next=0,beat=0;
 export function start(){if(A){A.resume?.();return}try{A=new(window.AudioContext||window.webkitAudioContext)()}catch{return}out=A.createGain();out.connect(A.destination);mus=A.createGain();mus.connect(out);amb=A.createGain();amb.connect(out);
@@ -14,16 +14,21 @@ export function sfx(k,p=1,vol=1){if(!A||A.state!=='running')return;switch(k){
  case'swing':burst(900*p,1.2,.17,.16);break;case'hit':burst(260*p,.8,.16,.6,'lowpass');tone(130*p,.13,.35,'triangle',0,60);break;
  case'clang':metal(820+Math.random()*160,.13,.35);burst(3600,1,.06,.16);break;case'parry':metal(1320,.17,.7);burst(4800,1,.05,.2);break;case'shield':burst(420,1.2,.14,.55);tone(170,.13,.3,'triangle',0,90);break;
  case'step':burst(520*p,.9,.055,.07*vol);break;case'anvil':metal(1750,.05*vol,.5);burst(3000,1,.03,.05*vol);break;case'fall':burst(170,.6,.35,.6,'lowpass');break;
+ case'hoof':burst(300*p,1,.06,.16,'lowpass');burst(900*p,1.4,.03,.05,'bandpass',.07);break;case'horse':for(let i=0;i<5;i++)tone(900-i*110,.12,.05,'sawtooth',i*.07,700-i*120);break;case'horn':[196,294].forEach((f,i)=>tone(f*p,.5,.12,'sawtooth',i*.18));break;
  case'coin':[0,.06,.13].forEach((a,i)=>tone(3100+i*420,.14,.06,'sine',a));break;case'click':tone(680,.05,.05,'triangle');break;case'good':[392,494,587,784].forEach((f,i)=>pluck(f,.12,i*.11));break;
  case'cheer':for(let i=0;i<7;i++)burst(520+Math.random()*900,1.5,1.2+Math.random(),.09,'bandpass',i*.09);break;case'bird':{const f=2300+Math.random()*1700;for(let i=0;i<3+Math.random()*3;i++)tone(f*(1+Math.random()*.15),.08,.017*vol,'sine',i*.11,f*(.8+Math.random()*.5));break}
+ case'gull':for(let i=0;i<3;i++)tone(1500-i*60,.16,.02*vol,'triangle',i*.2,1050);break;
  case'cricket':for(let i=0;i<4;i++)tone(4300,.035,.011*vol,'triangle',i*.055);break;case'eat':burst(900,.7,.1,.12);burst(700,.7,.1,.12,'bandpass',.16);break}}
 function pluck(f,g,at=0){const v=A.createGain(),t=A.currentTime+at;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+.004);v.gain.exponentialRampToValueAtTime(.0006,t+1.7);v.connect(mus);[1,2,3.01].forEach((m,i)=>{const o=A.createOscillator();o.type=i?'sine':'triangle';o.frequency.value=f*m;const q=A.createGain();q.gain.value=[1,.34,.13][i];o.connect(q);q.connect(v);o.start(t);o.stop(t+1.8)})}
 const dor=[0,2,3,5,7,9,10],hz=(n,b)=>b*2**((dor[((n%7)+7)%7]+12*Math.floor(n/7))/12);let mel=4,rest=0;
-let tb=0,tc=0;
-export function update(dt,sp){if(!A||A.state!=='running')return;const p=G.player,h=hour(),night=h>20.5||h<5.5,F=G.fight,ar=Math.hypot(p.x-46,p.y-46),fo=Math.hypot(p.x-31,p.y-28),wa=Math.abs(p.x-56.2);const T=A.currentTime,set=(n,v)=>n.gain.setTargetAtTime(v,T,.6);
- set(wind,.10+G.weather*.12);set(crowd,F?.arena?.30:Math.max(0,.15*(1-fo/14))*(night?.1:1)+(ar<11&&h>8&&h<18?.05:0));set(water,Math.max(0,.17*(1-wa/8))+Math.max(0,.05*(1-Math.hypot(p.x-30.6,p.y-30)/4))+G.weather*.14);
- tb-=dt;if(tb<0){tb=night?.5+Math.random():1.4+Math.random()*5;if(!F&&!G.weather)sfx(night?'cricket':'bird',1,fo<9?.6:1.2)}
- const v=G.actors.find(a=>a.id==='volusius');if(v&&v.state==='hammer'){const q=(v.anim*1.15+v.seed)%1;if(q<v.lq){const d=Math.hypot(p.x-v.x,p.y-v.y);if(d<12)sfx('anvil',1,1.4*(1-d/12))}v.lq=q}
+let tb=0;
+// Each kind of place has its own bed of sound: [crowd, water, wind, birds].
+const BED={town:[.15,.04,.10,1],city:[.26,.03,.08,.35],port:[.14,.22,.17,.5],camp:[.08,0,.13,.6],mountain:[.02,.05,.24,1],farm:[.02,.02,.10,1.4],forest:[0,.02,.14,1.5],battle:[.34,0,.16,0],tavern:[.24,0,.02,0],temple:[.02,.02,.05,0],room:[.02,0,.03,0],cave:[.01,.05,.08,0]};
+export function update(dt){if(!A||A.state!=='running')return;const p=G.player,h=hour(),night=h>20.5||h<5.5,F=G.fight,B=BED[R?.amb]||BED.town;const T=A.currentTime,set=(n,v)=>n.gain.setTargetAtTime(v,T,.6);
+ const near=G.actors.reduce((a,q)=>a+(q.npc&&!q.hidden&&Math.hypot(q.x-p.x,q.y-p.y)<9?1:0),0),wet=R?.sea?Math.max(.25,1-Math.max(0,34-p.y)/26):R?.river?Math.max(0,1-Math.abs(p.x-R.river(p.y))/9)*4:1;
+ set(wind,B[2]+(R?.indoor?0:G.weather*.12));set(crowd,F?.arena?.30:F?.battle?.34:B[0]*Math.min(1,near/7)*(night&&!R?.indoor?.25:1));set(water,B[1]*wet+(R?.indoor?0:G.weather*.14));
+ tb-=dt;if(tb<0){tb=night?.5+Math.random():(1.4+Math.random()*5)/Math.max(.2,B[3]);if(!F&&!G.weather&&B[3]&&!R?.indoor)sfx(R?.amb==='port'&&!night&&Math.random()<.6?'gull':night?'cricket':'bird',1,near>5?.6:1.2)}
+ const v=G.actors.find(a=>a.state==='hammer');if(v){const q=(v.anim*1.15+v.seed)%1;if(q<v.lq){const d=Math.hypot(p.x-v.x,p.y-v.y);if(d<12)sfx('anvil',1,1.4*(1-d/12))}v.lq=q}
  // generative lyre: calm in town, sparse at night, driven in combat
- if(T>next){const tempo=F?.21:night?.62:.4,b=F?146.8:night?110:130.8;next=T+tempo;beat++;if(F){if(beat%4===0)tone(78,.2,.32,'sine',0,46,mus);if(beat%4===2)tone(112,.1,.14,'sine',0,70,mus);if(beat%2===0||Math.random()<.35){mel+=Math.floor(Math.random()*3)-1;mel=Math.max(0,Math.min(9,mel));pluck(hz(mel,b),.11)}}
+ if(T>next){const tempo=F?.21:night?.62:.4,b=F?146.8:night?110:({city:146.8,port:123.5,camp:98,mountain:110,farm:138.6,tavern:155.6,temple:87.3,forest:116.5})[R?.amb]||130.8;next=T+tempo;beat++;if(F){if(beat%4===0)tone(78,.2,.32,'sine',0,46,mus);if(beat%4===2)tone(112,.1,.14,'sine',0,70,mus);if(beat%2===0||Math.random()<.35){mel+=Math.floor(Math.random()*3)-1;mel=Math.max(0,Math.min(9,mel));pluck(hz(mel,b),.11)}}
   else{if(rest>0){rest--;return}if(beat%8===0){pluck(hz(-7,b*2),.12);pluck(hz(-3,b*2),.07,.05)}if(Math.random()<(night?.4:.62)){mel+=[-2,-1,-1,1,1,2][Math.floor(Math.random()*6)];mel=Math.max(0,Math.min(11,mel));pluck(hz(mel,b),.10)}if(beat%48===0)rest=30+Math.floor(Math.random()*40)}}}
