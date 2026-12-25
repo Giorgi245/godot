@@ -9,7 +9,7 @@ export const FOES={
  bandit:{...base,hp:46,speed:2.1,block:.12,aggr:1.2,heavy:.25,pow:.72,weapon:'fustis',yieldAt:.2,look:{skin:'#b9825c',hair:'#3f2a1b',beard:1,tunic:'#6f6246',cloak:'#4c4234',hem:.44}},
  spearman:{...base,hp:52,speed:1.85,block:.2,aggr:.9,pow:.72,weapon:'hasta',pref:1.35,yieldAt:.18,look:{skin:'#a87049',hair:'#221712',tunic:'#7d6a4a',cloak:'#5a4a33'}},
  chief:{...base,hp:92,block:.4,dodge:.2,aggr:1.1,heavy:.35,combo:2,pow:.86,weapon:'securis',shield:'parma',armor:'leather',yieldAt:.12,look:{skin:'#c08d68',hair:'#2c1c13',beard:1,scar:1,tunic:'#5a2f2a',bulk:1.13,cloak:'#352c2a'}},
- retiarius:{...base,hp:92,speed:2.5,block:.1,dodge:.5,aggr:1.25,combo:2,pow:.98,weapon:'trident',pref:1.32,throws:'net',ammo:3,look:{skin:'#c99a74',hair:'#2c1c13',tunic:'#4b6472',bare:1,manica:1}},
+ retiarius:{...base,hp:104,speed:2.7,block:.1,dodge:.5,aggr:1.25,combo:2,pow:.98,weapon:'trident',pref:1.32,throws:'net',ammo:3,look:{skin:'#c99a74',hair:'#2c1c13',tunic:'#4b6472',bare:1,manica:1}},
  veteran:{...base,hp:112,speed:1.95,block:.62,dodge:.08,aggr:1.15,heavy:.2,combo:2,pow:.98,weapon:'gladius',shield:'scutum',armor:'hamata',helmet:'galea',throws:'pilum',ammo:1,look:{skin:'#b9825c',hair:'#8f8a82',tunic:'#9a2f26',boots:1,scar:1,bulk:1.08}},
  legionary:{...base,hp:88,speed:1.9,block:.5,aggr:1,pow:.84,weapon:'gladius',shield:'scutum',armor:'hamata',helmet:'galea',throws:'pilum',ammo:1,look:{skin:'#c99a74',hair:'#3f2a1b',tunic:'#9a2f26',boots:1}},
  guard:{...base,hp:84,speed:2.1,block:.36,aggr:1,pow:.84,weapon:'hasta',shield:'parma',armor:'hamata',helmet:'galea',pref:1.3,look:{skin:'#a87049',hair:'#2c1c13',tunic:'#8f2f26',boots:1}},
@@ -49,7 +49,7 @@ function strike(f){const w=wpn(f),D=DIR[f.dir],reach=w.reach+D.r*(w.model==='spe
  if(G.fight.battle)return G.fight.battle.playerStrike(f,reach,arc,w,D);const T=enemiesOf(f);let any=false;for(const v of T){if(v.state==='dead'||v.state==='yield')continue;const d=dist(f,v)-.18;if(d>reach||Math.abs(angDiff(Math.atan2(v.y-f.y,v.x-f.x),f.a))>arc/2+.28)continue;any=true;resolve(f,v,w,D);if(w.arc*D.arc<1)break}if(!any&&isP(f))gain('athletics',.02)}
 function resolve(f,v,w,D){const P=isP(f),facing=Math.abs(angDiff(Math.atan2(f.y-v.y,f.x-v.x),v.a));
  if(v.state==='dodge'&&v.st<.72){floatText(v,'f.dodged');return}
- let dmg=w.dmg*D.d*(f.heavy?1.6:1)*(.92+Math.random()*.16);if(P){const e=equipped('w');dmg*=.85+skill()*.006;if(e)dmg*=(.6+.4*e.dur/100)*(1+(e.up||0)*.09);if(G.S.inj.arm>0)dmg*=.78;if(f.counter>0){dmg*=1.55;f.counter=0;floatText(f,'f.counter')}}else dmg*=f.ai.pow;
+ let dmg=w.dmg*D.d*(f.heavy?1.6:1)*(.92+Math.random()*.16);if(P){const e=equipped('w');dmg*=.85+skill()*.006;if(e)dmg*=(.6+.4*e.dur/100)*(1+(e.up||0)*.09);if(G.S.inj.arm>0)dmg*=.78;if(f.counter>0){dmg*=1.55;f.counter=0;floatText(f,'f.counter')}}else dmg*=f.ai.pow*(f.ally?1:[.62,1,1.22][G.opt.diff??1]);
  if(facing>2)dmg*=1.35;
  const sh=ITEMS[v.shield];
  if(v.state==='block'&&facing<(sh?1.25:.8)){

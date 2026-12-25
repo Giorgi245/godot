@@ -1,0 +1,17 @@
+// The line goes on. A Roman without a grown son adopted an adult and named him in the will.
+// The heir takes the name, the house and the debts of honour, but has to earn trust and skill himself.
+import {G,day} from '../core/state.js';import {act,note} from './actions.js';import {t,money} from './i18n.js';import {F,ageOf} from './family.js';import {hash} from '../core/math.js';import {sfx} from './audio.js';
+const KIND={sword:['blade','shield','athletics','polearm'],greek:['speech','command'],trade:['trade','speech','stealth']};export const PRICE=8000;
+const HAIR=['#2c1c13','#4a3020','#6b4226','#8f6a3a'],SKIN=['#c99a74','#b9825c','#d8ae8a'];
+export const line=()=>F().line||(F().line={gen:1,dead:[],heir:null});
+export function candidates(){const S=G.S,n=line().gen,O=['sword','greek','trade'].map((k,i)=>{const h=j=>hash((S.uidb||7)+n*31+i*7,j);return{k,n:'ln.n'+((n*3+i)%9),age:17+Math.floor(h(1)*6),hair:HAIR[Math.floor(h(2)*4)],skin:SKIN[Math.floor(h(3)*3)],cost:PRICE}});for(const c of F().kids)if(c.alive!==0&&c.g==='m'&&ageOf(c)>=14)O.unshift({k:c.ed||'sword',n:c.n,age:ageOf(c),hair:HAIR[1],skin:SKIN[0],cost:0,own:1});return O}
+export function adopt(c){const S=G.S;if(S.money<c.cost)return false;S.money-=c.cost;line().heir={...c,d:day()};S.pol.infl+=3;sfx('coin');note('ln.done',{n:t(c.n)});act.autosave();return true}
+// What keeps the hero from leaving the stage right now.
+export function why(){const S=G.S;return S.legion.on?'ln.w.legion':S.pol.office||S.prov?.on?'ln.w.office':S.glad.school?'ln.w.school':S.jail?'ln.w.jail':day()-line().heir.d<30?'ln.w.soon':null}
+export function succeed(){const S=G.S,L=line(),h=L.heir,old=S.name;L.dead.push({n:old,d:day()});L.gen++;L.heir=null;const f=F();f.sp=null;f.due=0;f.court={};f.ex=[];f.kids=[];
+ S.name=t(h.n);S.look={skin:h.skin,hair:h.hair,tunic:h.k==='sword'?'#7b3a2a':h.k==='greek'?'#d9ccb0':'#4f6472'};for(const k in S.skills)S.skills[k]=Math.round(6+S.skills[k]*.3+(KIND[h.k].includes(k)?14:0));S.money=Math.round(S.money*.92);
+ for(const k in S.att)S.att[k]=Math.round(S.att[k]*.5);for(const k in S.rep)S.rep[k]=Math.round(S.rep[k]*.7);S.bounty={};S.inj={arm:0,leg:0};S.hp=100;S.food=90;S.pol.infl=Math.round(S.pol.infl*.6);S.pol.senate=false;S.pol.cand=0;for(const id of S.party){const c=S.comps[id];if(c)c.ap=Math.min(c.ap??0,20)}
+ S.min=Math.floor(S.min/1440)*1440+1440*9+8*60;return{old,name:S.name,m:S.money}}
+export function panel(b,ui,A,{el,btn}){const L=line(),h=L.heir,S=G.S;b.append(el('h4','',t('ln.t')));if(L.dead.length)b.append(el('p','',t('ln.past',{n:L.dead.map(d=>d.n).join(', ')})));
+ if(h){b.append(el('p','',t('ln.heir',{n:t(h.n),a:h.age+Math.floor((day()-h.d)/365)})+' '+t('ln.k.'+h.k)));const w=why(),q=btn('btn',t('ln.go'),()=>ui.dialog({t:'ln.sure',v:{n:t(h.n)},o:[{k:'ln.yes',f:()=>{const r=succeed();ui.close();ui.fade(async()=>{await A.setup(S,'play');act.autosave();sfx('good');act.say({t:'ln.begin',v:{o:r.old,n:r.name,m:money(r.m)},o:[{k:'o.ok',f:()=>null}]},{name:t('ln.t')},null)});return null}},{k:'ln.no',f:()=>null}]},{name:t('ln.t')},null));if(w){q.classList.add('off');q.onclick=()=>ui.toast(w)}b.append(q);if(w)b.append(el('small','warn',t(w)));return}
+ b.append(el('p','',t('ln.why')));for(const c of candidates()){const r=el('div','row'),d=el('div');d.append(el('b','',t(c.n)+', '+c.age),el('small','',t('ln.k.'+c.k)));const q=btn('btn',c.own?t('ln.name'):money(c.cost),()=>{if(adopt(c))ui.open('family')});if(S.money<c.cost){q.classList.add('off');q.onclick=()=>ui.toast('ln.poor',{m:money(c.cost-S.money)})}r.append(d,q);b.append(r)}}
