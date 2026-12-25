@@ -1,4 +1,4 @@
-import {famOpts} from '../systems/family.js';import {G,has,take,give,rep,att,gain,hour,day,famed} from '../core/state.js';import {ITEMS} from './items.js';import {money,t} from '../systems/i18n.js';import {act} from '../systems/actions.js';import {say,Q,pay,chance,roll,bye,S,need} from './talk/core.js';import {T as CAREER} from './talk/careers.js';import {T as TOWN,smith} from './talk/towns.js';import {talkComp} from './talk/comps.js';import {taleOpts,TALES} from './talk/tales.js';import {judge,state} from '../systems/comps.js';import {repairCost,upgradeCost} from '../systems/market.js';import * as CR from '../systems/crime.js';
+import {famOpts} from '../systems/family.js';import {G,has,take,give,rep,att,gain,hour,day,famed} from '../core/state.js';import {ITEMS} from './items.js';import {money,t} from '../systems/i18n.js';import {act} from '../systems/actions.js';import {say,Q,pay,chance,roll,bye,S,need} from './talk/core.js';import {T as CAREER} from './talk/careers.js';import {T as TOWN,smith} from './talk/towns.js';import {talkComp} from './talk/comps.js';import {taleOpts,TALES} from './talk/tales.js';import {T as LAND} from './talk/lands.js';import {judge,state} from '../systems/comps.js';import {repairCost,upgradeCost} from '../systems/market.js';import * as CR from '../systems/crime.js';
 const D={
  volusius(){const s=S(),q=s.q.debt||0,o=[{k:'o.shop',f:()=>act.trade('volusius')}],worn=s.inv.filter(e=>'wsah'.includes(ITEMS[e.id].slot)&&e.dur<96),c=worn.reduce((a,e)=>a+repairCost(e),0);
   if(worn.length)o.push({k:'o.repair',v:{m:money(c)},f:()=>pay(c)?(worn.forEach(e=>e.dur=100),say('volusius.fixed')):say('nomoney')});
@@ -29,10 +29,10 @@ const D={
    {k:'camp.o.talk',v:{c:chance(b)},f:()=>{if(roll(chance(b))){act.campDone('talked');return say('camp.convinced')}return say('camp.no',[{k:'camp.o.fight',f:()=>{act.camp();return null}}])}},{k:'camp.o.leave',f:()=>{act.campLeave();return null}}])},
 };
 function heal(){G.player.hp=100;S().inj.arm=S().inj.leg=0;for(const p of S().party)state(p).hp=100;act.pass(60)}
-const ALL={...D,...CAREER,...TOWN};
+const ALL={...D,...CAREER,...TOWN,...LAND};
 // Townsfolk remember what they have heard about the hero.
-function citizen(o){const s=S(),r=famed(),n=(Math.floor(o.seed*97)+day())%6;if(o.robbed===day())return'cit.robbed';if(s.hist.war&&o.seed<.3)return'cit.war';if(r<-15)return'cit.bad';if(s.region!=='vibianum'&&o.seed>.45)return'cit.'+s.region+(o.seed>.72?1:0);if(s.arena.wins>1&&o.seed>.4)return'cit.fan';if(r>14&&o.seed<.3)return'cit.good';return hour()>19?'cit.night':G.weather>.4?'cit.rain':'cit.'+n}
-const FAMOUS=['cicero','cato','clodius','milo','brutus','antony','caesar','caesarr','pompey','vestorius'];
+function citizen(o){const s=S(),r=famed(),n=(Math.floor(o.seed*97)+day())%6;if(o.robbed===day())return'cit.robbed';if(s.hist.war&&o.seed<.3)return'cit.war';if(r<-15)return'cit.bad';if(s.region!=='vibianum'&&o.seed>(['bibracte','athenae','alexandria'].includes(s.region)?.1:.45))return'cit.'+s.region+(o.seed>.72?1:0);if(s.arena.wins>1&&o.seed>.4)return'cit.fan';if(r>14&&o.seed<.3)return'cit.good';return hour()>19?'cit.night':G.weather>.4?'cit.rain':'cit.'+n}
+const FAMOUS=['diviciac','cleopatra','cicero','cato','clodius','milo','brutus','antony','caesar','caesarr','pompey','vestorius'];
 function dark(o){const c=CR.stealChance(o);return{k:'cr.o.dark',f:()=>say('cr.dark',[{k:'cr.o.steal',v:{c},f:()=>{act.steal(o);return null}},{k:'cr.o.attack',f:()=>{if(FAMOUS.includes(o.id))return say('cr.guarded');act.attack(o);return null}},bye])}}
 export function talk(o){if(o.def?.node)return o.def.node();const n0=talk0(o),x=n0&&!S().jail?[...taleOpts(o.id),...famOpts(o.id)]:[];if(x.length)n0.o=[...x,...n0.o];return n0}
 function talk0(o){if(o.comp||o.def?.comp)return talkComp(o);const n=o.def?.cit?say(citizen(o)):(ALL[o.id]||(()=>say('cit.0')))();if(o.id!=='board'&&o.id!=='jailer'&&n.o.at(-1)===bye&&!S().jail)n.o=[...n.o.slice(0,-1),dark(o),bye];return n}

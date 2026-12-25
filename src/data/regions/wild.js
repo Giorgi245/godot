@@ -1,6 +1,9 @@
 import {M,P,H,brazier,crate,scatter,inR,wob,onPath} from './kit.js';import {rng,noise} from '../../core/math.js';
 // Roadside map for encounters, different on every journey, and the open field for battles.
-export function road(seed=1,theme='wood'){const r=rng(seed*97+5),a=r()*6,ry=x=>21+Math.sin(x*.14+a)*2.6,rock=theme==='hill'?.6:.78;
+// The deck of a merchant ship: the only ground there is, days from any coast.
+function deck(){const hw=x=>x<9?1.6+(x-5)*.7:x>33?4.4-(x-33)*.72:4.4,mat=(x,y)=>x>5&&x<38.4&&Math.abs(y-22)<hw(x)?M.WOOD:M.WATER,props=[P('mast',19.6,21.8,.35,.35,7),P('bales',14.4,19,1.8,.9,.9),P('bales',26.4,24.6,1.8,.9,.9),crate(28.6,19),crate(29.3,19.2),crate(17,25.2),...[0,1,2,3].map(i=>P('amph',24+i*.7,18.6,.6,.5,.7)),P('boat',30.6,21,2.2,1,.5)];for(let x=5.4;x<38.2;){const q=x>=9&&x<33?2:.4,w=hw(x+q/2);props.push(P('rail',x,22-w,q,.16,.5),P('rail',x,22+w-.16,q,.16,.5));x+=q}
+ return{id:'road',size:44,mat,buildings:[],props,trees:[],amb:'ship',sea:1,deck:1,spawn:[6.4,22],exits:[[36.6,22]],places:[],doors:[],lamps:[[22,27.3,1,60],[35,22,1.2,190]],smoke:[]}}
+export function road(seed=1,theme='wood'){if(theme==='sea')return deck();const r=rng(seed*97+5),a=r()*6,ry=x=>21+Math.sin(x*.14+a)*2.6,rock=theme==='hill'?.6:.78;
  const mat=(x,y)=>{const w=wob(x,y);if(Math.abs(y-ry(x))<1.2+w*.25)return theme==='hill'?M.DIRT:M.ROAD;if(theme==='coast'&&y>34+w*2+Math.sin(x*.2)*1.5)return y>36.5+w*2?M.WATER:M.SAND;if(Math.hypot(x-22,y-ry(22)-5)<3+w*2)return M.DIRT;if(noise(x*.3+seed,y*.3)>rock)return M.ROCK;return M.GRASS};
  const props=[];for(let i=0;i<30;i++){const x=2+r()*38,y=2+r()*36;if(mat(x+.7,y+.7)===M.ROCK&&!props.some(p=>Math.abs(p.x0-x)<2.2&&Math.abs(p.y0-y)<2.2))props.push(P('rock',x,y,1+r()*1.2,.9+r(),.7+r()*1.5,{s:i+seed}))}
  props.push(P('fire',21.6,ry(22)+5,.6,.6,.3),P('milestone',12,ry(12)-2,.5,.5,1.3));if(r()<.5)props.push(P('ruin',28,ry(28)-7,3.4,2.4,1.5,{s:seed%9}));if(r()<.4)props.push(P('tomb',33,ry(33)-3.4,1.2,1.2,1.8));

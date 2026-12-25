@@ -40,5 +40,5 @@ export const ITEMS={
 export const shopStock={
  smith:['pugio','gladius','hasta','securis','spatha','parma','scutum','leather','galea','cardio','gladius_fine','hamata','pilum'],
  smithr:['gladius','gladius_fine','spatha','fine_hasta','dolabra','falx','scutum','scutum_vet','hamata','lorica_off','galea','galea_off','pilum'],smithc:['pugio','gladius','sica','spatha','trident','hasta','parma','parmula','scutum','cardio','galea','galea_sam','net'],
- army:['pilum','gladius','hasta','dolabra','scutum','hamata','galea','bread','salve'],fisher:['trident','net','bread','garum'],hill:['fustis','securis','hasta','paenula','leather','bread','meat','pelt'],
+ smithg:['spatha','hasta','securis','pugio','parma','hamata','galea','pelt','sagum'],army:['pilum','gladius','hasta','dolabra','scutum','hamata','galea','bread','salve'],fisher:['trident','net','bread','garum'],hill:['fustis','securis','hasta','paenula','leather','bread','meat','pelt'],
  cloth:['tunica','tunica_blue','paenula','sagum','toga'],food:['bread','apple','stew','wine','grain','oil'],medic:['salve'],inn:['bread','stew','wine','meat'],goods:[]};

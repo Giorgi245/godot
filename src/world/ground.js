@@ -7,9 +7,9 @@ function voro(x,y){let a=9,b=9,id=0;const i=Math.floor(x),j=Math.floor(y);
  for(let p=-1;p<2;p++)for(let q=-1;q<2;q++){const u=i+p,v=j+q,dx=u+.15+hash(u,v)*.7-x,dy=v+.15+hash(u+91,v+17)*.7-y,d=dx*dx+dy*dy;if(d<a){b=a;a=d;id=hash(u+5,v+3)}else if(d<b)b=d}
  return[Math.sqrt(b)-Math.sqrt(a),id]}
 function color(x,y,o){
- const m=(x<0||y<0||x>SIZE||y>SIZE)?(REG.indoor?M.VOID:REG.sea&&y>SIZE?M.WATER:M.GRASS):matAt(x,y),n=noise(x*.35+40,y*.35),n2=noise(x*3,y*3),f=noise(x*17,y*17),g=noise(x*42,y*42);let r,gg,b;
+ const m=(x<0||y<0||x>SIZE||y>SIZE)?(REG.indoor?M.VOID:REG.deck||REG.sea&&y>SIZE?M.WATER:M.GRASS):matAt(x,y),n=noise(x*.35+40,y*.35),n2=noise(x*3,y*3),f=noise(x*17,y*17),g=noise(x*42,y*42);let r,gg,b;
  if(m===M.VOID){o[0]=22;o[1]=15;o[2]=12;o[3]=m;return}
- if(m===M.GRASS){const dry=(n*.75+n2*.25)*(REG.cold?.55:1);r=92+dry*62;gg=101+dry*32;b=48+dry*26;const s=(f-.5)*34+(g-.5)*30;r+=s;gg+=s;b+=s*.6;}
+ if(m===M.GRASS){const dry=(n*.75+n2*.25)*(REG.cold?.55:1);r=92+dry*62;gg=101+dry*32;b=48+dry*26;const s=(f-.5)*34+(g-.5)*30;r+=s;gg+=s;b+=s*.6;if(REG.dry){const k=REG.dry*.7;r+=(196-r)*k+s*.3;gg+=(168-gg)*k+s*.3;b+=(118-b)*k+s*.3}}
  else if(m===M.DIRT){r=158+n*22;gg=132+n*18;b=95+n*12;const s=(f-.5)*30+(n2-.5)*26+(g-.5)*18;r+=s;gg+=s;b+=s}
  else if(m===M.SAND){r=204;gg=178;b=132;const s=(f-.5)*14+(n2-.5)*20+(g-.5)*18+(n-.5)*18;r+=s;gg+=s;b+=s}
  else if(m===M.FIELD){const w=Math.sin((y+n2*.12)*Math.PI*2/.75);r=128+w*22;gg=98+w*19;b=66+w*14;const s=(f-.5)*30+(g-.5)*18;r+=s;gg+=s;b+=s;if(w>.55&&f>.45){r-=42;gg+=16;b-=18}}
@@ -21,7 +21,7 @@ function color(x,y,o){
  else if(m===M.ROAD||m===M.STREET){const q=m===M.ROAD?1.55:2.3,[e,id]=voro(x*q,y*q);const l=m===M.ROAD?96:132;r=l+id*34;gg=l-2+id*31;b=l-(m===M.ROAD?0:16)+id*26;const s=(f-.5)*16+(g-.5)*14;r+=s;gg+=s;b+=s;if(e<.09){r=r*.3+72;gg=gg*.3+66;b=b*.3+44}else if(e<.17){r+=9;gg+=9;b+=8}}
  else{const u=x/1.25,row=Math.floor(y/.8),v=y/.8-row,k=u+(row&1)*.5,c=Math.floor(k),fu=k-c,id=hash(c+7,row);r=172+id*34;gg=158+id*31;b=130+id*25;if(id>.93){r-=22;gg-=16;b-=26}const mo=noise(x*.9+3,y*.9);if(mo>.68){r-=16;gg-=7;b-=22}const s=(f-.5)*13+(g-.5)*12+(n2-.5)*18;r+=s;gg+=s;b+=s;if(fu<.022||v<.035){r*=.66;gg*=.64;b*=.6}}
  if(REG.indoor){const[a,q,c2,d2]=REG.bounds,k=Math.min(1,.62+Math.min(x-a,y-q)*.32);r*=k;gg*=k;b*=k}
- const e=Math.min(x,y,SIZE-x,SIZE-y);if(!REG.indoor&&e<1.5){const k=Math.max(.42,.42+.58*(e+2)/3.5);r*=k;gg*=k;b*=k}
+ const e=Math.min(x,y,SIZE-x,SIZE-y);if(!REG.indoor&&!REG.deck&&e<1.5){const k=Math.max(.42,.42+.58*(e+2)/3.5);r*=k;gg*=k;b*=k}
  o[0]=r;o[1]=gg;o[2]=b;o[3]=m}
 export const shadowOff=h=>[.52*h,-.16*h];
 function shadow(c,b){const[dx,dy]=shadowOff(b.h),{x0,y0,x1,y1}=b;

@@ -1,14 +1,14 @@
 import {G,day,hour,give,take,has,gain,rep,fame,att,famed} from '../../core/state.js';import {say,Q,pay,chance,roll,need,bye,S} from './core.js';import {act,ok} from '../../systems/actions.js';import {money} from '../../systems/i18n.js';import {judge} from '../../systems/comps.js';import * as CR from '../../systems/crime.js';import {infl,lean} from '../../systems/politics.js';import {market} from '../../systems/market.js';
 // Ten stories told by the people of the towns. Every one can end in several ways, and most of them come back later.
-const o=(k,f,v)=>({k,v,f});
+export const o=(k,f,v)=>({k,v,f});
 // An attempt that depends on skill and may be made once a day.
-const attempt=(k,b,yes,no)=>o(k,()=>{const F=S().flags;if(F['t.'+k]===day())return say('attius.tired');F['t.'+k]=day();return roll(chance(b))?yes():no()},{c:chance(b)});
-const later=(d,k,f)=>(S().later||=[]).push({d:day()+d,k,f});
-const q=k=>S().q[k]||0,st=(k,v)=>{Q(k,v);act.refresh()};
+export const attempt=(k,b,yes,no)=>o(k,()=>{const F=S().flags;if(F['t.'+k]===day())return say('attius.tired');F['t.'+k]=day();return roll(chance(b))?yes():no()},{c:chance(b)});
+export const later=(d,k,f)=>(S().later||=[]).push({d:day()+d,k,f});
+export const q=k=>S().q[k]||0,st=(k,v)=>{Q(k,v);act.refresh()};
 const clue=(k,n)=>{const F=S().flags;F[k]=(F[k]||0)|n},clues=k=>{let n=S().flags[k]||0,c=0;while(n){c+=n&1;n>>=1}return c},knows=(k,n)=>!!((S().flags[k]||0)&n);
-const offer=(k,ask,go,first)=>o('o.work',()=>say(ask,[o('o.accept',()=>{st(k,1);first?.();return say(go)}),o('o.refuse',()=>null)]));
+export const offer=(k,ask,go,first)=>o('o.work',()=>say(ask,[o('o.accept',()=>{st(k,1);first?.();return say(go)}),o('o.refuse',()=>null)]));
 // What happens long after the hero has left.
-const AFTER={x(){},
+export const AFTER={x(){},
  attius(){S().dead.attius=1;rep('town',-4)},eutychGift(){S().money+=480},vow(){rep('town',2)},
  glassgift(){give('glass',3);S().money+=160},ennia(){att('glassp',-30)},
  camp(){rep('castra',6)},campbad(){rep('castra',-6)},
