@@ -96,3 +96,11 @@ ol.steps{margin:0 0 10px;padding-left:22px}ol.steps li{margin:7px 0;line-height:
 
 body.infight:not(.inbattle) #hint{top:max(8px,env(safe-area-inset-top))!important}
 @media(max-width:640px) and (orientation:portrait){body.infight:not(.inbattle) #hint{top:calc(max(10px,env(safe-area-inset-top)) + 96px)!important}}
+
+/* The page box on an iPhone that reports too little height (see view.js) */
+html.tall{height:var(--vh)}html.tall body{position:absolute;top:0;left:0;width:100%;height:var(--vh);transform:translateZ(0)}
+/* Goal as one quiet line */
+#goal.slim{flex-direction:row;width:auto;min-width:0;max-width:calc(100vw - 2*var(--pad) - 172px - 332px);padding:4px 11px;background:#2a0d0a8c;border:0;border-radius:3px;box-shadow:none}#goal.slim :is(b,i){display:none}#goal.slim span{font-size:13.5px;-webkit-line-clamp:1;line-height:1.35;color:#f1e2c0}#goal.slim.auto{background:#3f4f22b0}
+#goal.slim::after{content:"";position:absolute;inset:-8px -6px}
+@media(max-width:780px) and (orientation:landscape){#goal.slim span{font-size:12.5px;line-height:1.25;-webkit-line-clamp:2}}
+@media(max-width:640px) and (orientation:portrait){#goal.slim{max-width:58vw}#goal.slim span{-webkit-line-clamp:2}}

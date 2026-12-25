@@ -1,8 +1,9 @@
 // The whole screen. Computers and Android do it by themselves; an iPhone only shows a page without
 // browser bars when it is started from the Home Screen, so the way there is explained step by step.
-import {t} from '../systems/i18n.js';import {I} from '../core/input.js';
+import {t} from '../systems/i18n.js';import {I} from '../core/input.js';import {setup} from './view.js';
 const ua=typeof navigator==='undefined'?'':navigator.userAgent;export const ios=/iPhone|iPad|iPod/.test(ua)||/Macintosh/.test(ua)&&navigator.maxTouchPoints>1;
 export const alone=()=>!!navigator.standalone||matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches||!!document.fullscreenElement;
+setup({ios,alone});
 const framed=()=>{try{return window.self!==window.top}catch{return true}};
 export const can=()=>!!(document.fullscreenEnabled||document.webkitFullscreenEnabled);
 export async function enter(){try{const d=document.documentElement;await(d.requestFullscreen?.({navigationUI:'hide'})??d.webkitRequestFullscreen?.());await screen.orientation?.lock?.('landscape')}catch{}}

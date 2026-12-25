@@ -1,47 +1,17 @@
 import {HX,HY,ZS,lerp,smooth,clamp,canvas,mix} from '../core/math.js';
-import {ITEMS} from '../data/items.js';import * as GLF from './gl.js';
+import {ITEMS} from '../data/items.js';import * as GLF from './gl.js';import {G} from '../core/state.js';import {mem,pose as move,sweep,wpnOf} from './pose.js';
+// People are drawn by hand unless the player asks for lit 3D bodies; animals are always 3D.
+export const drawn=()=>G.opt.fig!==1;
 // Characters are an animated 3D skeleton (forward, right, up) projected to the screen,
 // so any facing angle and any weapon works without pre-drawn frames.
 const v=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
 const norm=a=>{const l=Math.hypot(...a)||1;return[a[0]/l,a[1]/l,a[2]/l]};
 const S=Math.sin,Co=Math.cos;
-const ATK={ // hand and weapon direction: wind-up, contact, follow-through
- right:[[[-.08,.40,1.12],[-.45,.75,.5]],[[.42,.16,1.0],[.93,.3,.02]],[[.26,-.24,.84],[.25,-.95,-.15]]],
- left:[[[.16,-.26,1.14],[-.5,-.75,.45]],[[.44,.04,1.0],[.93,-.3,.05]],[[.10,.44,.86],[-.1,.98,-.1]]],
- over:[[[-.04,.20,1.42],[-.72,.05,.68]],[[.42,.10,1.06],[.86,0,.45]],[[.34,.03,.62],[.72,-.05,-.69]]],
- thrust:[[[-.22,.24,.9],[1,-.05,.05]],[[.5,.08,1.02],[1,0,.02]],[[.3,.14,.96],[1,0,0]]]};
-export function pose(e){
- const t=e.anim||0,st=e.state,w=ITEMS[e.weapon]||ITEMS.fists,sp=e.speed||0,armed=e.drawn;
- const p={hip:.70,lean:.02,tw:0,side:0,hr:[.05,.195,.655],hl:[.05,-.195,.655],fr:[.02,.085,0],fl:[-.02,-.085,0],wd:[.35,.12,-.93],fall:0,head:0};
- const br=S((e.seed||0)*9+t*1.8)*.006;p.hip+=br;
- if(armed){p.hip=.665+br;p.lean=.07;p.fr=[-.13,.12,0];p.fl=[.16,-.09,0];p.tw=.25;p.hr=[.17,.24,.86];p.wd=norm([.55,-.12,.82]);p.hl=e.shield?[.24,-.14,.95]:[.2,-.16,.98];if(w.two){p.hr=[.2,.16,.86];p.hl=[.24,-.03,.7];p.wd=norm([.4,-.2,.9])}if(w.model==='bow'){p.hr=[.1,.2,.98];p.hl=[.4,-.05,1.05]}if(w.model==='spear'||w.model==='trident'){p.hr=[.02,.25,.92];p.wd=norm([1,-.1,.1])}}
- if(sp>.15){const run=clamp((sp-1.7)/1.6,0,1),f=e.phase||0,A=lerp(.2,.36,run)*clamp(sp/1.1,.5,1),L=lerp(.07,.2,run);p.hip=.685-run*.03+Math.abs(Co(f))*.022;p.lean=lerp(.03,.17,run);
-  p.fr=[S(f)*A,.07,Math.max(0,Co(f))*L];p.fl=[-S(f)*A,-.07,Math.max(0,-Co(f))*L];
-  if(!armed){const a=lerp(.17,.27,run),u=lerp(.72,.93,run);p.hr=[-S(f)*a+.03+run*.06,.21,u+Math.abs(S(f))*.04];p.hl=[S(f)*a+.03+run*.06,-.21,u+Math.abs(S(f))*.04];p.tw=S(f)*.12}else{p.hr=[p.hr[0]-S(f)*.03,p.hr[1],p.hr[2]+S(f*2)*.015]}}
- switch(st){
- case'attack':{const k=ATK[e.dir]||ATK.right,q=clamp(e.st,0,1),h=e.heavy?1.12:1;let a,b,s;if(q<.42){s=smooth(q/.42);a=[p.hr,p.wd];b=k[0]}else if(q<.58){s=(q-.42)/.16;a=k[0];b=k[1]}else if(q<.74){s=(q-.58)/.16;a=k[1];b=k[2]}else{s=smooth((q-.74)/.26);a=k[2];b=[p.hr,p.wd]}
-   p.hr=v(a[0],b[0],s);p.wd=norm(v(a[1],b[1],s));if(w.two)p.hl=[p.hr[0]-p.wd[0]*.17,p.hr[1]-p.wd[1]*.17-.03,p.hr[2]-p.wd[2]*.17];const g=q<.42?-smooth(q/.42):q<.62?lerp(-1,1,(q-.42)/.2):lerp(1,0,smooth((q-.62)/.38));p.lean+=g*.12*h;p.tw+=(e.dir==='left'?-1:1)*-g*.55*h;p.fl=[.12+.1*g*h,-.1,0];p.fr=[-.15+.02*g,.12,0];p.hip-=Math.abs(g)*.025*h;if(w===ITEMS.fists&&e.dir==='left')p.hl=[p.hr[0],-.05,1.05];break}
- case'block':p.lean=.1;p.hip=.63;p.tw=.05;if(e.shield){p.hl=[.33,-.06,1.0];p.hr=[-.02,.27,.92];p.wd=norm([.8,-.1,.45])}else{p.hr=[.33,.16,1.06];p.wd=norm([.25,-.9,.35]);p.hl=[.28,-.13,.95]}break;
- case'dodge':{const q=S(clamp(e.st,0,1)*Math.PI);p.hip=.7-.17*q;p.lean=.24*q;p.side=.05*q;p.fr=[-.24*q,.14,0];p.fl=[.24*q,-.14,.05*q];break}
- case'hit':{const q=S(clamp(e.st,0,1)*Math.PI);p.lean-=.24*q;p.tw+=.3*q;p.head=-.05*q;p.hip-=.03*q;p.hl=[.15,-.3*q-.1,1.0];break}
- case'stagger':{const q=S(clamp(e.st,0,1)*Math.PI);p.lean-=.3*q;p.hip-=.09*q;p.hr=[-.05,.42,.95];p.hl=[-.02,-.42,1.02];p.wd=norm([.1,.8,.5]);break}
- case'dead':p.fall=smooth(clamp(e.st,0,1));p.hr=[-.05,.32,.95];p.hl=[.1,-.34,.9];p.wd=norm([.2,.9,.1]);p.fr=[.05,.13,0];p.fl=[.12,-.12,.04];break;
- case'yield':p.hip=.42;p.lean=.13;p.fr=[-.3,.09,.02];p.fl=[.18,-.09,0];p.hr=[.13,.2,.45];p.wd=norm([.9,.3,0]);p.hl=[.12,-.18,1.3];break;
- case'hammer':{const q=(t*1.15+(e.seed||0))%1,s=q<.55?smooth(q/.55):1-Math.pow((q-.55)/.45,.35);p.lean=.14-s*.07;p.fr=[-.1,.12,0];p.fl=[.13,-.1,0];p.hr=v([.36,.1,.66],[.1,.2,1.3],s);p.wd=norm(v([1,0,-.1],[-.3,0,1],s));p.hl=[.36,-.1,.66];break}
- case'hoe':{const q=(t*.55+(e.seed||0))%1,s=q<.6?smooth(q/.6):1-smooth((q-.6)/.25);p.lean=.32-s*.22;p.fr=[-.14,.12,0];p.fl=[.16,-.1,0];p.hr=v([.36,.07,.62],[.14,.1,1.24],s);p.hl=v([.24,-.04,.78],[.0,-.1,1.1],s);p.wd=norm(v([.75,0,-.65],[.45,0,.9],s));break}
- case'talk':{p.hr=[.2+S(t*2.3)*.05,.18+S(t*1.7)*.07,.92+S(t*3.1)*.06];p.head=S(t*2)*.012;p.lean=.03;break}
- case'sell':p.hr=[.26,.18,.8+S(t*1.4)*.03];p.hl=[.24,-.17,.8];break;
- case'ride':p.hip=.6;p.fr=[.2,.26,.2];p.fl=[.2,-.26,.2];p.hr=[.3,.09,.82];p.hl=[.3,-.09,.82];p.lean=.03+clamp(sp/9,0,.14);if(armed){p.hr=[.12,.3,.95];p.wd=norm([.9,.1,.3])}break;
- case'sleep':p.fall=1;p.hr=[.05,.2,.8];p.hl=[.05,-.2,.8];p.fr=[.02,.08,0];p.fl=[.05,-.08,.03];break;
- case'throw':{const q=clamp(e.st,0,1),s=q<.45?smooth(q/.45):1-smooth((q-.45)/.2);p.hr=v([.5,.12,1.1],[-.3,.3,1.35],s);p.wd=norm([1,0,.12]);p.lean=.18-s*.26;p.fr=[-.2,.12,0];p.fl=[.2,-.1,0];break}
- case'salute':p.hr=[.34,.16,1.3];break;
- case'sit':p.hip=.42;p.fr=[.36,.1,0];p.fl=[.33,-.09,0];p.hr=[.3,.12,.66+Math.max(0,S(t*.7))*.42];p.hl=[.26,-.12,.62];p.lean=.09;break;
- case'cheer':p.hr=[.1,.24,1.42+S(t*7)*.05];p.hl=[.1,-.24,1.36+S(t*7+1)*.05];p.wd=norm([.1,.2,1]);break;
- case'guard':p.hr=[.13,.24,.98];p.wd=[0,.02,1];break;
- case'pray':p.hr=[.24,.13,1.1];p.hl=[.24,-.13,1.1];p.lean=-.01;break;
- case'use':p.hr=[.24,.07,1.05];p.hl=[.22,-.07,1.0];break;
- }
- return p}
+// The joints come from the same motion as the 3D bodies, so both looks move alike.
+export function pose(e){const st=e.state,odd=e.mounted&&!['attack','block','hit','throw'].includes(st),q=odd?Object.assign(Object.create(e),{state:'ride'}):e,m=e._m||mem(e,0),p=move(q,m);if(e.mounted&&!odd){p.lift=.6;p.fr=[.2,.235,.3];p.fl=[.2,-.235,.3];p.H=.7;p.hf=0}
+ const z=a=>[a[0],a[1],a[2]-.052];return{hip:p.H,lean:p.ln,tw:p.tw+p.py*.6,side:p.hs,rl:p.rl,hf:p.hf,hr:p.hr,hl:p.hl,er:p.er,el:p.el,fr:z(p.fr),fl:z(p.fl),tr:p.tr,tl:p.tl,wd:p.wd,sn:p.sn,fall:Math.abs(p.fa),fd:p.fa<0?1:-1,head:p.hp>0?p.hp*.05:0,hy:p.hy*.8,lift:p.lift}}
+// In the shade of a house clothes and skin are a little darker.
+const tones=new WeakMap();function toned(L,s){const n=Math.round((s||0)*3);if(!n)return L;const g=L.tunic+L.toga+L.cloak+L.hair+L.palla;let t=tones.get(L);if(!t||t.g!==g)tones.set(L,t={g});if(!t[n]){const o={};for(const k in L)o[k]=typeof L[k]==='string'&&L[k].length===7&&L[k][0]==='#'?'#'+[1,3,5].map((i,j)=>Math.round(parseInt(L[k].slice(i,i+2),16)*(1-[.12,.10,.07][j]*n)).toString(16).padStart(2,'0')).join(''):L[k];t[n]=o}return t[n]}
 function ik(a,b,l1,l2,bend){const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]];let L=Math.hypot(...d);const m=l1+l2-.004;if(L>m){const k=m/L;b=[a[0]+d[0]*k,a[1]+d[1]*k,a[2]+d[2]*k];d[0]*=k;d[1]*=k;d[2]*=k;L=m}if(L<.02)L=.02;
  const x=(l1*l1-l2*l2+L*L)/(2*L),h=Math.sqrt(Math.max(0,l1*l1-x*x)),u=[d[0]/L,d[1]/L,d[2]/L],k=bend[0]*u[0]+bend[1]*u[1]+bend[2]*u[2],n=norm([bend[0]-u[0]*k,bend[1]-u[1]*k,bend[2]-u[2]*k]);
  return[[a[0]+u[0]*x+n[0]*h,a[1]+u[1]*x+n[1]*h,a[2]+u[2]*x+n[2]*h],b]}
@@ -72,30 +42,38 @@ export function drawBeast(c,e,px,py,kind=e.beast){const B=BEAST[kind],col=e.coat
  const tl=P(-L*1.1,0,K*1.02),t2=P(-L*1.1-(.16+run*.22)*(B.tail/.62),0,K*1.02-B.tail*(.9-run*.5));add(tl[2]-.1,()=>{c.strokeStyle=B.mane;c.lineWidth=kind==='horse'?5.5:kind==='wolf'?5:1.6;c.lineCap='round';c.beginPath();c.moveTo(tl[0],tl[1]);c.quadraticCurveTo((tl[0]+t2[0])/2+(tl[0]>px?6:-6)*.5,tl[1]+2,t2[0]+S(e.anim*2)*1.5,t2[1]);c.stroke()});
  add(hd[2]+.1,()=>{limb(c,P(L*.8+X,0,K*1.02),nk,B.r*.92,B.hr*1.08,col);if(kind==='horse'){c.strokeStyle=B.mane;c.lineWidth=4.6;c.beginPath();const w=P(L*.72,0,K+.2),n2=P(.86,0,B.neck[1]+.09);c.moveTo(w[0],w[1]);c.quadraticCurveTo((w[0]+n2[0])/2,(w[1]+n2[1])/2-5,n2[0],n2[1]);c.stroke()}limb(c,nk,hd,B.hr*1.05,B.hr*.95,col);limb(c,hd,mz,B.hr*.92,B.hr*.56,sh(col,-.04));if(kind==='goat'){c.strokeStyle='#5c5040';c.lineWidth=1.7;for(const s of[.05,-.05]){const a=P(B.head[0]-.02,s,B.head[1]+.08),b=P(B.head[0]-.14,s*2,B.head[1]+.28);c.beginPath();c.moveTo(a[0],a[1]);c.quadraticCurveTo(a[0],b[1],b[0],b[1]);c.stroke()}c.strokeStyle='#b3a88e';c.beginPath();c.moveTo(mz[0],mz[1]+2);c.lineTo(mz[0],mz[1]+7);c.stroke()}for(const s of[.07,-.07]){const e1=P((kind==='horse'?.98:B.head[0]-.06)+X,s,B.head[1]+.1),e2=P((kind==='horse'?.98:B.head[0]-.08)+X,s*1.25,B.head[1]+(kind==='horse'?.24:.2));c.fillStyle=sh(col,-.2);c.beginPath();c.moveTo(e1[0]-2.2,e1[1]);c.lineTo(e2[0],e2[1]);c.lineTo(e1[0]+2.2,e1[1]);c.fill()}const ey=P((kind==='horse'?1.1:B.head[0]+.06)+X*1.6,ca-sa>0?-.07:.07,B.head[1]-.01-at*.12);c.fillStyle='#140d0a';c.beginPath();c.arc(ey[0],ey[1],1.2,0,7);c.fill();if(kind==='boar'){c.strokeStyle='#eee2c4';c.lineWidth=1.8;c.beginPath();c.moveTo(mz[0],mz[1]);c.quadraticCurveTo(mz[0]+3,mz[1]-3,mz[0]+1,mz[1]-7);c.stroke()}if(e.saddle){c.strokeStyle='#3a2317';c.lineWidth=1.3;c.beginPath();c.moveTo(mz[0],mz[1]-1);const s=P(.2,.06,K+.3);c.quadraticCurveTo((mz[0]+s[0])/2,Math.max(mz[1],s[1])+3,s[0],s[1]);c.stroke()}});
  parts.sort((a,b)=>a[0]-b[0]);for(const q of parts)q[1]()}
-export function drawActor(c,e,px,py){if(e.bird)return drawBird(c,e,px,py);if(GLF.figure(c,e,px,py))return;if(e.beast)return drawBeast(c,e,px,py);if(e.mounted){const h={a:e.a,phase:e.phase,speed:e.speed,anim:e.anim,saddle:1,coat:e.coat,state:'idle'};drawBeast(c,h,px,py,'horse');const bob=e.speed>.15?Math.abs(S(e.phase||0))*2.4:0;const sh0=e.speed;drawFigure(c,Object.assign(Object.create(e),{state:e.state==='attack'?'attack':'ride',speed:0}),px,py-32-bob);e.speed=sh0;return}drawFigure(c,e,px,py)}
+export const inked=e=>drawn()&&!e.bird&&!e.beast&&!!e.look;
+// Called once a frame for every person drawn by hand: steps, blending between poses and the trail of a blow.
+export function step(e,dt){const m=mem(e,dt);if(e.mounted){e._tr=null;return}const w=wpnOf(e),tr=w?sweep(e,m,{w}):null,f=p=>[(p[0]-p[1])*HX,(p[0]+p[1])*HY-p[2]*ZS];e._tr=tr&&tr.map(([a,b])=>[f(a),f(b)])}
+export function drawActor(c,e,px,py,solo){if(e.bird)return drawBird(c,e,px,py);
+ if(inked(e)){let X=px;if(e.mounted){if(!GLF.figure(c,e,px,py)&&!(solo&&GLF.once(c,{...e,x:undefined,_m:null,_o:null,_ink:1},px,py,solo)))drawBeast(c,{a:e.a,phase:e.phase,speed:e.speed,anim:e.anim,saddle:1,coat:e.coat,state:'idle'},px,py,'horse')}else if(e.jolt>0)X+=S(e.jolt*90)*2.6*(e.jolt/.13);drawFigure(c,e,X,py,solo?0:1);if(e._tr)GLF.trail(c,e,X,py);return}
+ if(GLF.figure(c,e,px,py))return;if(e.beast)return drawBeast(c,e,px,py);if(e.mounted){const h={a:e.a,phase:e.phase,speed:e.speed,anim:e.anim,saddle:1,coat:e.coat,state:'idle'};drawBeast(c,h,px,py,'horse');const bob=e.speed>.15?Math.abs(S(e.phase||0))*2.4:0;const sh0=e.speed;drawFigure(c,Object.assign(Object.create(e),{state:e.state==='attack'?'attack':'ride',speed:0}),px,py-32-bob);e.speed=sh0;return}drawFigure(c,e,px,py)}
+// Small ready pictures of one person for crowds and armies.
+export function stamp(e,k){if(!inked(e))return GLF.stamp(e,k);const w=150,h=178,ox=75,oy=134,make=f=>{const v=canvas(Math.ceil(w*k),Math.ceil(h*k)),c=v.getContext('2d');c.setTransform(k,0,0,k,ox*k,oy*k);f(c);return v};mem(e,0);let hs=null;if(e.mounted)hs=GLF.stamp({...e,_m:null,_o:null,_ink:1},k);const f=make(c=>{if(e.mounted&&!hs)drawBeast(c,{a:e.a,phase:e.phase,speed:e.speed,anim:e.anim,saddle:1,coat:e.coat,state:'idle'},0,0,'horse');else hs?.draw(c,0,0);drawFigure(c,e,0,0,1)}),s=make(c=>drawFigure(c,e,0,0,2)),put=(c,v,X,Y)=>c.drawImage(v,X-ox,Y-oy,v.width/k,v.height/k);
+ return{shadow(c,X,Y){hs?.shadow(c,X,Y);put(c,s,X,Y)},draw(c,X,Y){put(c,f,X,Y)}}}
 // A single person for a page or a card: lit 3D body, or the flat painter where WebGL is missing.
-export function portrait(c,e,px,py,k=2){if(!GLF.once(c,{...e,x:undefined},px,py,k*1.5))drawFigure(c,e,px,py)}
-export function drawFigure(c,e,px,py){
- const L=e.look,p=pose(e),ca=Co(e.a),sa=S(e.a),fall=p.fall*1.5,cf=Co(fall),sf=S(fall),k=L.size||1;
- const W3=a=>{let[f,r,u]=a;if(p.fall){const z=u;u=z*cf+.07*p.fall;f=f*cf-z*sf}return[(f*ca-r*sa)*k,(f*sa+r*ca)*k,u*k]};
+export function portrait(c,e,px,py,k=2){if(drawn()||!GLF.once(c,{...e,x:undefined},px,py,k*1.5))drawFigure(c,e,px,py)}
+export function drawFigure(c,e,px,py,only){
+ const L=toned(e.look,e._sd),p=pose(e),ca=Co(e.a),sa=S(e.a),fall=p.fall*1.5,cf=Co(fall),sf=S(fall),k=L.size||1;
+ const W3=a=>{let[f,r,u]=a;if(p.fall){const z=u;u=z*cf+.07*p.fall;f=f*cf-z*sf*p.fd}u+=p.lift;return[(f*ca-r*sa)*k,(f*sa+r*ca)*k,u*k]};
  const P=a=>{const[x,y,u]=W3(a);return[px+(x-y)*HX,py+(x+y)*HY-u*ZS,x+y+u*.12]};
- const tilt=(f,r,u)=>{const q=u-p.hip,a=p.tw*clamp(q/.35,0,1),R=r*Co(a)+f*S(a),F=f*Co(a)-r*S(a);return[F+q*p.lean*1.6,R+p.side,u-Math.abs(q*p.lean)*.12]};
+ const tilt=(f,r,u)=>{const q=u-p.hip,a=p.tw*clamp(q/.35,0,1),R=r*Co(a)+f*S(a),F=f*Co(a)-r*S(a);return[F+q*p.lean*1.6+p.hf,R+p.side+q*p.rl*1.2,u-Math.abs(q*p.lean)*.12]};
  const H=p.hip,b=L.bulk||1;
- const sR=tilt(0,.142*b,H+.412),sL=tilt(0,-.142*b,H+.412),hR=[0,.07,H-.01],hL=[0,-.07,H-.01];
- const[eR,HR]=ik(sR,p.hr,.25,.235,[-.7,.16,-.45]),[eL,HL]=ik(sL,p.hl,.25,.235,[-.7,-.16,-.45]);
+ const sR=tilt(0,.142*b,H+.412),sL=tilt(0,-.142*b,H+.412),hR=[p.hf,.07,H-.01],hL=[p.hf,-.07,H-.01];
+ const[eR,HR]=ik(sR,p.hr,.25,.235,p.er),[eL,HL]=ik(sL,p.hl,.25,.235,p.el);
  const aR=[p.fr[0],p.fr[1],p.fr[2]+.06],aL=[p.fl[0],p.fl[1],p.fl[2]+.06],[kR,AR]=ik(hR,aR,.324,.324,[1,.05,.1]),[kL,AL]=ik(hL,aL,.324,.324,[1,-.05,.1]);
  const w=(e.drawn&&e.weapon&&ITEMS[e.weapon].model?ITEMS[e.weapon]:null)||TOOL[e.state]||(e.torch?{model:'club',len:.4}:null);
  // projected ground shadow
- const gs=a=>{const[x,y,u]=W3(a),X=x+.52*u,Y=y-.16*u;return[px+(X-Y)*HX,py+(X+Y)*HY]};
- c.strokeStyle='rgba(24,18,34,.26)';c.lineCap='round';c.lineJoin='round';const line=(...q)=>{q.forEach((a,i)=>{const g=gs(a);c[i?'lineTo':'moveTo'](g[0],g[1])})};
- c.lineWidth=7.5;c.beginPath();line(AR,kR,[0,0,H],kL,AL);line([0,0,H],tilt(0,0,H+.42),tilt(.02,0,H+.55));c.stroke();
+ const gs=a=>{const[x,y,u]=W3(a),X=x+.581*u,Y=y-.698*u;return[px+(X-Y)*HX,py+(X+Y)*HY]};
+ c.lineCap='round';c.lineJoin='round';const line=(...q)=>{q.forEach((a,i)=>{const g=gs(a);c[i?'lineTo':'moveTo'](g[0],g[1])})};
+ if(only!==1){c.fillStyle=`rgba(28,20,34,${.30*(1-(e._sd||0)*.8)})`;c.beginPath();const rod=(a,b,r1,r2)=>{const p=gs(a),q=gs(b),t=Math.atan2(q[1]-p[1],q[0]-p[0]);r1*=k;r2*=k;c.moveTo(p[0]+Co(t+1.571)*r1,p[1]+S(t+1.571)*r1);c.arc(p[0],p[1],r1,t+1.571,t+4.712);c.arc(q[0],q[1],r2,t-1.571,t+1.571);c.closePath()},tp=tilt(0,0,H+.38);rod(AR,kR,2.6,3.6);rod(kR,[p.hf,0,H-.1],3.6,4.6);rod(AL,kL,2.6,3.6);rod(kL,[p.hf,0,H-.1],3.6,4.6);rod(L.long||L.toga?[p.hf,0,.1]:[p.hf,0,H-.24],tp,7,7.5);rod(sR,eR,3.2,2.8);rod(eR,HR,2.8,2.4);rod(sL,eL,3.2,2.8);rod(eL,HL,2.8,2.4);rod(tilt(0,0,H+.42),tilt(.03,0,H+.57),4,5);c.fill();if(only===2)return}
  const sk=L.skin,parts=[],add=(d,f)=>parts.push([d,f]),u=ZS*k/58.8;
  const PR=P(HR),PL=P(HL),long=L.long||L.toga;
- const leg=(h,q,a,s)=>{const A=P(h),B=P(q),D=P(a),t=P([a[0]+.13,a[1]+s*.02,Math.max(.018,a[2]-.045)]),h2=P([a[0]-.035,a[1],Math.max(.018,a[2]-.05)]);add(p.state==='x'||e.state==='sit'||e.state==='ride'||e.state==='yield'||p.fall?(A[2]+D[2])/2:-900+(A[2]+D[2])/2,()=>{limb(c,h2,t,2.8*u,2.1*u,L.shoe||'#5a3d26');limb(c,B,D,3.9*u,2.3*u,sk);if(!long)limb(c,A,B,5.4*u,3.8*u,sk);if(L.boots){c.strokeStyle='#4a301d';c.lineWidth=1;for(let i=1;i<4;i++){const f=.45+i*.15,X=lerp(B[0],D[0],f),Y=lerp(B[1],D[1],f);c.beginPath();c.moveTo(X-3.2,Y-.8);c.lineTo(X+3.2,Y+.9);c.stroke()}}if(L.greave){limb(c,B,D,4.8*u,3.3*u,'#a9864c')}})};
+ const leg=(h,q,a,s)=>{const A=P(h),B=P(q),D=P(a),t=P([a[0]+.13,a[1]+s*.02,Math.max(.018,a[2]-.045)]),h2=P([a[0]-.035,a[1],Math.max(.018,a[2]-.05+Math.max(0,s>0?p.tr:p.tl)*.05)]);add(e.state==='sit'||e.state==='ride'||e.state==='yield'||p.fall?(A[2]+D[2])/2:-900+(A[2]+D[2])/2,()=>{limb(c,h2,t,2.8*u,2.1*u,L.shoe||'#5a3d26');limb(c,B,D,3.9*u,2.3*u,sk);const lap=(e.state==='sit'||e.state==='yield'||e.mounted)&&!p.fall;if(!long&&!lap)limb(c,A,B,5.4*u,3.8*u,sk);if(lap){if(!long)limb(c,A,B,4.6*u,3.7*u,sk);const f=long?1.04:.74,q=[lerp(A[0],B[0],f),lerp(A[1],B[1],f)];limb(c,A,q,6.4*u,(long?5.4:5.9)*u,L.toga||L.tunic);if(long&&e.state==='sit')limb(c,q,[lerp(B[0],D[0],.8),lerp(B[1],D[1],.8)],5.4*u,4.6*u,L.toga||L.tunic)}if(L.boots){c.strokeStyle='#4a301d';c.lineWidth=1;for(let i=1;i<4;i++){const f=.45+i*.15,X=lerp(B[0],D[0],f),Y=lerp(B[1],D[1],f);c.beginPath();c.moveTo(X-3.2,Y-.8);c.lineTo(X+3.2,Y+.9);c.stroke()}}if(L.greave){limb(c,B,D,4.8*u,3.3*u,'#a9864c')}})};
  leg(hR,kR,AR,1);leg(hL,kL,AL,-1);
  // torso rings -> smooth silhouette
  const ring=(f,r,z,rx,ry,til)=>{let a=null,d=null;const pts=[];for(let i=0;i<12;i++){const o=i*Math.PI/6,q=til?tilt(f+S(o)*ry,r+Co(o)*rx,z):[f+S(o)*ry,r+Co(o)*rx,z],s=P(q);pts.push(s);if(!a||s[0]<a[0])a=s;if(!d||s[0]>d[0])d=s}const fr=pts.reduce((m,s)=>s[1]>m[1]?s:m);return{l:a,r:d,f:fr}};
- const hemU=L.toga?.15:long?.09:(L.hem||.40),fm=(p.fr[0]+p.fl[0])/2,fd=Math.abs(p.fr[0]-p.fl[0]),hz=Math.min(H-.12,p.state==='sit'?H:H-(.70-hemU));
+ const hemU=L.toga?.15:long?.09:(L.hem||.40),fm=(p.fr[0]+p.fl[0])/2,fd=Math.abs(p.fr[0]-p.fl[0]),hz=Math.min(H-.12,e.state==='sit'?H:H-(.70-hemU));
  const r1=ring(0,0,H+.435,.135*b,.07,1),r2=ring(.01,0,H+.33,.168*b,.105*b,1),r3=ring(0,0,H+.10,.122*(L.belly||b),.088*(L.belly||b),1),r4=ring(0,0,H-.06,.142*b,.1*b,0),r5=ring(fm*.55+(e.state==='sit'||e.state==='yield'?.14:0),0,hz,(long?.17:.158)*b,.105*b+fd*.30,0);
  const minX=Math.min(r2.l[0],r5.l[0]),maxX=Math.max(r2.r[0],r5.r[0]);
  const grad=(col)=>{const g=c.createLinearGradient(minX,0,maxX,0);g.addColorStop(0,sh(col,.16));g.addColorStop(.38,col);g.addColorStop(1,sh(col,-.5));return g};
@@ -121,10 +99,10 @@ export function drawFigure(c,e,px,py){
  arm(sR,eR,HR,1);arm(sL,eL,HL,0);
  if(w){const l=w.len||.4,bk=w.model==='spear'||w.model==='trident'?.62:w.two?.2:w.model==='hoe'?.3:.08,T=[HR[0]+p.wd[0]*l,HR[1]+p.wd[1]*l,HR[2]+p.wd[2]*l],B=[HR[0]-p.wd[0]*bk,HR[1]-p.wd[1]*bk,Math.max(.02,HR[2]-p.wd[2]*bk)],t=P(T),q=P(B);e.tip=[t[0]-px,t[1]-py];e.hand=[PR[0]-px,PR[1]-py];add((PR[2]+t[2])/2+.03,()=>weapon(c,w,PR,t,q));if(e.torch&&!e.drawn)add(9,()=>{const f=1+S(e.anim*17)*.15;for(const[r,k]of[[9,'rgba(240,110,40,.45)'],[6,'rgba(250,170,60,.75)'],[3,'#fff0b0']]){c.fillStyle=k;c.beginPath();c.ellipse(t[0],t[1]-r*.8*f,r*.6,r*f,0,0,7);c.fill()}})}
  const shd=e.shield&&e.drawn&&ITEMS[e.shield];
- if(shd){const n=norm(e.state==='block'?[1,-.08,.02]:[.85,-.6,.05]),sd=norm([-n[1],n[0],0]),o=[HL[0]+n[0]*.05,HL[1]+n[1]*.05,HL[2]-.02],C=P(o),A=P([o[0]+sd[0]*shd.size[0],o[1]+sd[1]*shd.size[0],o[2]]),U=P([o[0]-n[0]*.04,o[1],o[2]+shd.size[1]]);const wn=n[0]*(ca+sa)+n[1]*(ca-sa),front=wn>0;
+ if(shd){const n=norm(p.sn),sd=norm([-n[1],n[0],0]),o=[HL[0]+n[0]*.05,HL[1]+n[1]*.05,HL[2]-.02],C=P(o),A=P([o[0]+sd[0]*shd.size[0],o[1]+sd[1]*shd.size[0],o[2]]),U=P([o[0]-n[0]*.04,o[1],o[2]+shd.size[1]]);const wn=n[0]*(ca+sa)+n[1]*(ca-sa),front=wn>0;
   add(C[2]+(front?.16:-.02)+.05,()=>{c.save();c.transform(A[0]-C[0],A[1]-C[1],U[0]-C[0],U[1]-C[1],C[0],C[1]);const R=(r,f)=>{c.fillStyle=f;c.beginPath();c.arc(0,0,r,0,7);c.fill()};R(1.06,'#3c2a1c');R(1,'#b58a48');R(.92,front?shd.col:'#6b4c30');if(front){const g=c.createRadialGradient(-.4,.4,.1,0,0,1.1);g.addColorStop(0,'rgba(255,235,200,.30)');g.addColorStop(1,'rgba(20,0,20,.38)');R(.92,g);c.strokeStyle='#d6ac5e';c.lineWidth=.07;c.beginPath();c.moveTo(0,-.8);c.lineTo(0,.8);c.stroke();c.beginPath();for(const s of[-1,1]){c.moveTo(.15*s,.3);c.quadraticCurveTo(.6*s,.2,.62*s,.5);c.moveTo(.15*s,-.3);c.quadraticCurveTo(.6*s,-.2,.62*s,-.5)}c.stroke();R(.24,'#8a6a3a');c.fillStyle='#e6c684';c.beginPath();c.arc(-.05,.05,.13,0,7);c.fill()}else{c.strokeStyle='#3c2818';c.lineWidth=.1;c.beginPath();c.moveTo(-.85,0);c.lineTo(.85,0);c.moveTo(0,-.85);c.lineTo(0,.85);c.stroke()}c.restore()})}
  // head
- const N=P(tilt(0,0,H+.42)),Hd=P(tilt(.03+p.head,0,H+.56)),hx=(ca-sa)*.7071*(p.fall>.5?.3:1),hy=(ca+sa)*.7071;
+ const N=P(tilt(0,0,H+.42)),Hd=P(tilt(.03+p.head,0,H+.56)),ha=e.a+(p.fall?0:p.hy),hx=(Co(ha)-S(ha))*.7071*(p.fall>.5?.3:1),hy=(Co(ha)+S(ha))*.7071;
  add(P(tilt(0,0,H+.3))[2]+.12,()=>{limb(c,N,Hd,3.5*u,3.3*u,sk);head(c,e,L,Hd[0],Hd[1],hx,hy,u,p.fall)});
  parts.sort((a,b)=>a[0]-b[0]);for(const q of parts)q[1]();
 }

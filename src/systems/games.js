@@ -1,6 +1,6 @@
 // Life of the arena. The benches fill only when there is something to see: a fight of the hero
 // or the public bout every afternoon. Afterwards people get up and leave; at night the place is empty.
-import {G,hour,day} from '../core/state.js';import {hash,sx,sy,rng} from '../core/math.js';import {ARENA,R} from '../data/map.js';import {stamp} from '../actors/gl.js';import {FOES} from './combat.js';import {sfx} from './audio.js';import {puff,fx} from './effects.js';
+import {G,hour,day} from '../core/state.js';import {hash,sx,sy,rng} from '../core/math.js';import {ARENA,R} from '../data/map.js';import {stamp} from '../actors/figure.js';import {FOES} from './combat.js';import {sfx} from './audio.js';import {puff,fx} from './effects.js';
 let level=0,reg='',roar=0;export const fill=()=>level;
 export const showOn=()=>{const h=hour();return h>=15&&h<17&&G.weather<.5};
 const TONE=['#d8c7a5','#a5533d','#8f8a5a','#c9a25c','#7b5a48','#e8dfc9','#5f6f73','#b87f55','#8a2f28','#6d5a3f'],SKIN=['#c99a74','#b9825c','#dbb08c','#a87049'],HAIR=['#3f2a1b','#2c1c13','#5a3b22','#8f8a82'];
