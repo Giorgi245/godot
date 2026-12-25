@@ -1,5 +1,6 @@
 import {G,give,take,has,gain,hour,day,rep,fame,att,syncGear,newState,repKey} from '../core/state.js';import {clamp,dist,hash} from '../core/math.js';import {ITEMS} from '../data/items.js';import {R,ARENA,places,REGIONS} from '../data/map.js';import * as scene from '../world/scene.js';import {free} from '../world/nav.js';
-import {spawn,placeAll} from '../actors/npcs.js';import * as C from './combat.js';import * as CP from './comps.js';import * as CR from './crime.js';import * as AR from './army.js';import {Battle,host} from './battle.js';import * as snd from './audio.js';import * as SV from './save.js';import {t,money} from './i18n.js';import {advance} from './time.js';import {route,SPEED} from '../data/world.js';import {startEncounter,pickEncounter} from './encounters.js';import {EST} from './estate.js';import {infl} from './politics.js';
+import {spawn,placeAll,refresh} from '../actors/npcs.js';import * as C from './combat.js';import * as CP from './comps.js';import * as CR from './crime.js';import * as AR from './army.js';import {Battle,host} from './battle.js';import * as snd from './audio.js';import * as SV from './save.js';import {t,money} from './i18n.js';import {advance} from './time.js';import {route,SPEED} from '../data/world.js';import {startEncounter,pickEncounter} from './encounters.js';import {EST} from './estate.js';import {infl} from './politics.js';
+import * as life from './life.js';
 let ui;export const useUi=u=>ui=u;
 export const ok={k:'o.ok',f:()=>null};
 export const note=(k,v,who)=>ui.dialog({t:k,v,o:[ok]},{name:who?t('n.'+who):t('note')},G.actors.find(a=>a.id===who)||null);
@@ -7,11 +8,12 @@ export function news(k,v,big){const S=G.S;S.news.unshift({d:day(),k,v});S.news.l
 export const fmt=v=>{const o={...v};if(o.m!=null&&typeof o.m==='number')o.m=money(o.m);for(const k of['n','e','o','p'])if(typeof o[k]==='string'&&o[k].includes('.'))o[k]=t(o[k]);return o};
 const put=(x,y,a)=>{const p=G.player;if(!isFinite(x)||!isFinite(y)){console.error('place?',x,y,new Error().stack);[x,y]=R.spawn}p.x=p.px=x;p.y=p.py=y;if(a!=null)p.a=a;G.camX=null};
 // Builds everything around the hero for the place stored in the save.
-export async function build(prog){const S=G.S,I=S.inner;await scene.load(I?I.to:S.region,S.region==='road'?{seed:S.trip.enc.seed,theme:S.trip.enc.theme}:S.region==='field'?{seed:day()}:{},prog);spawn();if(G.mode==='play'){G.actors.push(G.player);syncGear();CP.addParty();}if(S.region==='vibianum'&&!I)campActors();if(S.region==='montes'&&!I)fortActors();if(S.region==='road')startEncounter()}
+export async function build(prog){const S=G.S,I=S.inner;await scene.load(I?I.to:S.region,S.region==='road'?{seed:S.trip.enc.seed,theme:S.trip.enc.theme}:S.region==='field'?{seed:day()}:{},prog);spawn();if(G.mode==='play'){G.actors.push(G.player);syncGear();CP.addParty();}life.clear();life.spawnZoo();life.reset();if(S.region==='vibianum'&&!I)campActors();if(S.region==='montes'&&!I)fortActors();if(S.region==='road')startEncounter()}
 export function mkFoe(k,x,y,m){return C.makeFoe(k,x,y,m)}
 function campActors(){if(G.S.flags.camp)return;const mk=(k,x,y,a)=>{const f=C.makeFoe(k,x,y);f.camp=1;f.drawn=0;f.a=a;f.sit=k!=='chief';f.state=f.sit?'sit':'idle';G.actors.push(f)};mk('chief',7.4,10.6,.7);mk('bandit',5.2,10.8,-.6);if(!G.S.flags.tip)mk('spearman',6.4,8.7,1.4)}
 function fortActors(){if(G.S.flags.fort)return;[['captain',15.4,12.4,.8,{hp:118,pow:.94,name:'foe.raiderchief',weapon:'spatha',armor:'leather',helmet:null,shield:'parma',look:{...C.FOES.raider.look,cloak:'#5f1f2a',scar:1}}],['raider',12.4,12,.4],['raider',13.6,15,-.8],['bandit',16.6,14,2.6]].forEach(([k,x,y,a,m],i)=>{const f=C.makeFoe(k,x,y,m);f.fort=1;f.drawn=0;f.a=a;f.state=i?'sit':'idle';G.actors.push(f)})}
 export const act={
+ refresh,
  autosave(){if(!G.fight&&G.mode==='play')SV.save(0)},
  pass(min,after){ui.fade(()=>{advance(min);after?.();placeAll();act.autosave()})},
  async go(region,at){const S=G.S;S.region=region;S.inner=null;S.trip=region==='road'?S.trip:null;await build();const q=at||R.spawn;put(q[0],q[1]);G.actors.filter(a=>a.comp).forEach((a,i)=>{a.x=q[0]-.8+i*.8;a.y=q[1]+.7;if(!free(a.x,a.y)){a.x=q[0];a.y=q[1]}});if(REGIONS[region]){if(!S.seen['r.'+region]){S.seen['r.'+region]=1;setTimeout(()=>ui.toast('arrived',{p:t('reg.'+region)}),700)}if(S.party.includes('iris'))act.irisHome?.()}act.autosave()},

@@ -18,6 +18,7 @@ vibianum:{
  philon:{look:L(0,5,'#d8cfb8',{beard:1,long:1,palla:'#5d7467'}),sched:day(H.med,[33.2,41.5,.8,'idle'],null,6.5,20)},
  publius:{look:TG(2,5,{stripe:'#7a2438',wreath:1}),sched:day(H.tem,[31.4,21.75,P2,'pray'],null,6,17.5)},
  decimus:{look:L(1,1,'#97835a',{beard:1,bulk:1.05}),sched:day(H.farm,[10.9,39.9,.9,'idle'],null,5.5,18.5)},
+ eutych:{on:S=>(S.q.murder||0)>0&&S.q.murder!==5&&!(S.q.murder===6),look:L(1,0,'#59666c',{beard:0,cloak:'#6d5a3c'}),sched:day(H.ins,[33,31.2,2.4,'idle'],[24.9,24.2,2.6,'talk'],7,18.5)},
  clothv:{look:W(4,1,'#5f7a6a','#d8c59a'),sched:day(H.ins,[36.7,28.1,P2,'sell'],null,7,18)},
  guard1:guard(L(4,1,'#8f2f26',{cloak:'#8e2a22',boots:1}),[[26.4,34.6],[36.6,34.4],[39.2,29],[39.2,22.4],[27,22.3],[24.3,28.6]]),
  guard2:{guard:1,extra:1,look:L(3,0,'#8f2f26',{beard:1,cloak:'#8e2a22',boots:1}),sched:all(53,33.5,2.3,'guard')},
@@ -37,6 +38,8 @@ roma:{
  brutus:{hist:1,when:[[60,1,1,53,2,1],[52,3,1,49,1,17],[45,4,1,44,4,12]],look:TG(2,0,{}),sched:day([48.8,21],[46.4,24.6,2,'idle'],null,8,17)},
  antony:{hist:1,when:[[50,9,1,49,1,7],[47,10,1,43,1,1]],look:TG(1,0,{beard:1,bulk:1.14}),sched:day([46.4,56.6],[35,40,-.6,'talk'],null,10,20)},
  caesarr:{hist:1,who:'caesar',when:[[46,8,1,44,3,15]],saved:1,look:TG(2,5,{stripe:'#7a2438',wreath:1,bald:1}),sched:day([48.8,21],[41,24.4,P2,'idle'],null,8,17)},
+ licinia:{look:W(2,5,'#3a3230','#5a4a5a',{}),sched:day([48.8,21],[45.4,30.6,2.2,'idle'],null,8,18)},
+ pullus:{on:S=>[undefined,0,3].includes(S.q.bird),look:L(0,1,'#a28a55',{size:.7,bulk:.8}),sched:day([46.4,56.6],[47.6,47.6,.4,'idle'],null,7,21)},
  argent:{look:L(4,2,'#6d6a52',{clavi:'#d6c79c',belly:1.1,beard:1}),sched:day([63.4,30],[24.6,34,0,'sell'],null,7,18)},
  clothr:{look:W(0,1,'#7a4a6a','#d6c79c'),sched:day([63.4,30],[35.5,36.9,P2,'sell'],null,7,18)},
  foodr:{look:L(1,0,'#a28a55'),sched:day([63.4,30],[39.3,36.9,P2,'sell'],null,6,18)},
@@ -57,6 +60,7 @@ capua:{
  duvius:{comp:1,look:L(2,6,'#6d2f28',{bare:1,beard:1,bulk:1.18,size:1.04}),sched:day([11,37],[19.4,41.6,-.6,'train'],null,7,18)},
  cglad1:{extra:1,look:L(1,0,'#7a3328',{bare:1,bulk:1.1,manica:1}),sched:day([11,37],[15,32.1,-1.4,'train'],null,7,17)},cglad2:{extra:1,look:L(3,3,'#3f5a58',{bare:1,bulk:1.06}),sched:day([11,37],[19.5,33.6,-2,'train'],null,7,17)},cglad3:{extra:1,look:L(0,2,'#6d5a3f',{bare:1}),sched:day([11,37],[14.9,37,-1.2,'train'],null,7,17)},
  seia:{look:W(0,3,'#7a4a6a','#d6b98c'),sched:day([44.4,18],[32.4,26.9,P2,'sell'],null,7,18)},foodc:{look:L(1,2,'#a28a55'),sched:day([44.4,18],[36,26.9,P2,'sell'],null,7,18)},smithc:{look:L(3,0,'#6f5a43',{bulk:1.14,beard:1}),sched:day([44.4,18],[39.6,26.9,P2,'sell'],null,7,18)},clothc:{look:W(2,1,'#8a8f6a','#7b3a2e'),sched:day([44.4,18],[43.2,26.9,P2,'sell'],null,7,18)},
+ ennia:{on:S=>S.q.glass===1||S.q.glass===5||S.q.glass===6,look:W(2,3,'#6e7564','#d8c59a'),sched:day([23.4,17],[27.2,38.6,2.6,'idle'],null,7,20)},
  agent:{look:TG(4,2,{belly:1.1}),sched:day([23.4,17],[34,22,2.6,'idle'],null,8,18)},groomc:{look:L(1,0,'#8a5b45'),sched:day([55.6,21],[51.6,24.9,2.8,'idle'],null,7,19)},medicc:{look:L(0,5,'#d8cfb8',{beard:1,long:1,palla:'#5d7467'}),sched:day([23.4,17],[25.4,19,.8,'idle'],null,7,20)},
  cguard1:guard(L(4,1,'#8f2f26',{cloak:'#8e2a22',boots:1}),[[28,20],[28,30],[40,25],[48,24.6],[16,24.6]]),cguard2:guard(L(1,0,'#8f2f26',{cloak:'#8e2a22',boots:1}),[[30,33.6],[31,50],[40,50.4],[28,52]])},
 'capua:tavern':{innc:{look:W(1,2,'#9a4b38','#cbbd9e',{belly:1.1}),sched:all(5.4,4.5,P2,'idle')},board:{prop:1,sched:all(4.2,9.6,0)}},
@@ -76,6 +80,7 @@ castra:{
  lguard1:guard(LEG(4,1),[[30,46],[30,33],[30,46]],{legion:1}),lguard2:{guard:1,legion:1,extra:1,look:LEG(1,1),sched:all(28.4,49.2,P2,'guard')},lguard3:{guard:1,legion:1,extra:1,look:LEG(3,0),sched:all(31.6,49.2,P2,'guard')}},
 montes:{
  papius:{look:L(1,5,'#7d6a4a',{beard:1,cloak:'#5a4a33'}),sched:day([25.4,25],[30,31.2,.6,'idle'],null,6,20)},sabina:{comp:1,look:W(0,1,'#6f6246','#5a4a33',{long:0,hem:.32,palla:null,boots:1}),sched:day([24,36.6],[36.6,34.6,-2.4,'idle'],null,5.5,20)},
+ lupus:{on:S=>S.q.wolf===1,look:L(2,4,'#9a2f26',{cloak:'#4a4038',boots:1,size:.94,bulk:.9}),sched:all(8.6,20.4,.6,'sit')},
  breeder:{look:L(3,4,'#8a5b45',{beard:1}),sched:day([50.6,24],[46.6,28.4,2,'idle'],null,6,20)},hiller:{look:W(4,5,'#8a7a5c','#6f6246'),sched:day([34.4,24.6],[33.4,27.2,1.2,'sell'],null,6,20)},shepherd:{extra:1,look:L(1,2,'#a2927a',{cloak:'#7d6a4a'}),sched:day([33.4,38],[39.4,42,1,'idle'],null,5,20)},woodman:{extra:1,look:L(3,1,'#7a6f56',{beard:1,bulk:1.1}),sched:day([25.4,25],[22,31,-2.4,'hoe'],null,6,18)}},
 'montes:tavern':{innm:{look:W(4,5,'#7d6a4a','#6f6246'),sched:all(5.4,4.5,P2,'idle')},board:{prop:1,sched:all(4.2,9.6,0)}},
 villa:{
