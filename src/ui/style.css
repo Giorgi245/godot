@@ -93,3 +93,6 @@ ol.steps{margin:0 0 10px;padding-left:22px}ol.steps li{margin:7px 0;line-height:
 
 .inbattle :is(#purse,#when),.atsea #purse{display:none!important}.inbattle #cmd{top:calc(max(10px,env(safe-area-inset-top)) + 44px)}
 .inbattle #hint{top:calc(max(10px,env(safe-area-inset-top)) + 136px)!important}
+
+body.infight:not(.inbattle) #hint{top:max(8px,env(safe-area-inset-top))!important}
+@media(max-width:640px) and (orientation:portrait){body.infight:not(.inbattle) #hint{top:calc(max(10px,env(safe-area-inset-top)) + 96px)!important}}

@@ -1,1 +1,1 @@
-{"name":"imperium","version":"0.8.0","private":true,"type":"module","scripts":{"build":"node tools/build.mjs", "apk": "bash android/build.sh"},"devDependencies":{"esbuild":"^0.28.2"}}
+{"name":"imperium","version":"0.9.0","private":true,"type":"module","scripts":{"build":"node tools/build.mjs", "apk": "bash android/build.sh"},"devDependencies":{"esbuild":"^0.28.2"}}
