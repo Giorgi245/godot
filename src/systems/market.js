@@ -2,7 +2,9 @@ import {G,day,give,remove,gain,equipped,GOODS} from '../core/state.js';import {I
 // Scarce goods cost more; stock drifts back to normal every day; local events shift it.
 const reg=()=>PRICE[G.S.region]?G.S.region:'vibianum';
 export function market(r=reg()){const M=G.S.markets;if(!M[r]){M[r]={};GOODS.forEach((g,i)=>M[r][g]=14+hash(i,r.length*7+r.charCodeAt(0))*12)}return M[r]}
-export const factor=(id,r=reg())=>{const s=market(r)[id];return s==null?1:Math.min(2.4,Math.max(.5,(20/Math.max(1,s))**.55))*(PRICE[r][id]||1)*(G.S.hist.war&&(id==='grain'||id==='iron')?1.35:1)};
+export const factor=(id,r=reg())=>{const s=market(r)[id];return s==null?1:Math.min(2.4,Math.max(.5,(20/Math.max(1,s))**.55))*(PRICE[r][id]||1)*(G.S.hist.war&&(id==='grain'||id==='iron')?1.35:1)*strain(id,r)};
+// A town under siege or lately plundered is short of everything.
+const strain=(id,r)=>{const w=G.S.war;if(!w)return 1;const f=['grain','wine','oil','salt','garum'].includes(id);if(w.hosts.some(h=>h.st==='siege'&&h.at===r))return f?1.9:1.3;return w.sack[r]>day()-25?1.35:1};
 const attK=s=>(G.S.att[s]||0)*.0012;
 export const wares=s=>{const q=SHOPS[s];return q[0]==='goods'?q[1]||GOODS:shopStock[q[0]]};
 const tier=id=>ITEMS[id].tier||0;

@@ -1,12 +1,14 @@
 import {SIZE,buildings,props,trees,matAt,M,ARENA} from '../data/map.js';import {clamp} from '../core/math.js';
 export let solids=[],round=[];let N=0,grid=new Uint8Array(0);
-const OPEN=['porch','gate','colon','vexil','ship','boat','straw','nets','palisgate'],water=(x,y)=>{const m=matAt(x,y);return m===M.WATER||m===M.VOID};
+const OPEN=['porch','gate','colon','vexil','ship','boat','straw','nets','palisgate','sgate','ladder'],water=(x,y)=>{const m=matAt(x,y);return m===M.WATER||m===M.VOID};
 export function init(){N=SIZE*2;grid=new Uint8Array(N*N);solids=[...buildings,...props.filter(p=>!OPEN.includes(p.k))].map(b=>({x0:b.x0,y0:b.y0,x1:b.x1,y1:b.y1}));
- for(const b of props){if(b.k==='gate')solids.push({x0:b.x0,x1:b.x1,y0:b.y0,y1:b.y0+1.25},{x0:b.x0,x1:b.x1,y0:b.y1-1.25,y1:b.y1});if(b.k==='colon')for(const x of[b.x0+.25,b.x1-.25])for(let i=0;i<8;i++){const y=b.y0+.25+(b.y1-b.y0-.5)*i/7;solids.push({x0:x-.13,x1:x+.13,y0:y-.13,y1:y+.13})}}
+ for(const b of props){if(b.k==='sgate')solids.push(...(b.open?[{x0:b.x0,x1:b.x0+.9,y0:b.y0,y1:b.y1},{x0:b.x1-.9,x1:b.x1,y0:b.y0,y1:b.y1}]:[{x0:b.x0,x1:b.x1,y0:b.y0,y1:b.y1,id:'sgate'}]));if(b.k==='gate')solids.push({x0:b.x0,x1:b.x1,y0:b.y0,y1:b.y0+1.25},{x0:b.x0,x1:b.x1,y0:b.y1-1.25,y1:b.y1});if(b.k==='colon')for(const x of[b.x0+.25,b.x1-.25])for(let i=0;i<8;i++){const y=b.y0+.25+(b.y1-b.y0-.5)*i/7;solids.push({x0:x-.13,x1:x+.13,y0:y-.13,y1:y+.13})}}
  round=trees.map(t=>({x:t.x,y:t.y,r:t.k==='bush'?.3:.2}));
  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=(i+.5)/2,y=(j+.5)/2;grid[j*N+i]=(x<1||y<1||x>SIZE-1||y>SIZE-1||water(x,y))?1:0}
  for(const b of solids)for(let j=Math.max(0,Math.floor((b.y0-.24)*2));j<=Math.min(N-1,Math.ceil((b.y1+.24)*2));j++)for(let i=Math.max(0,Math.floor((b.x0-.24)*2));i<=Math.min(N-1,Math.ceil((b.x1+.24)*2));i++){const x=(i+.5)/2,y=(j+.5)/2;if(x>b.x0-.24&&x<b.x1+.24&&y>b.y0-.24&&y<b.y1+.24)grid[j*N+i]=1}
  for(const t of round){const i=Math.floor(t.x*2),j=Math.floor(t.y*2);for(let b=-1;b<2;b++)for(let a=-1;a<2;a++){const x=(i+a+.5)/2,y=(j+b+.5)/2;if(i+a>=0&&j+b>=0&&i+a<N&&j+b<N&&Math.hypot(t.x-x,t.y-y)<t.r+.22)grid[(j+b)*N+i+a]=1}}}
+// A town gate that has given way.
+export const breach=()=>{solids=solids.filter(s=>s.id!=='sgate')};
 export function free(x,y){return!grid[clamp(Math.floor(y*2),0,N-1)*N+clamp(Math.floor(x*2),0,N-1)]}
 function nearest(i,j){for(let r=0;r<9;r++)for(let b=-r;b<=r;b++)for(let a=-r;a<=r;a++)if(Math.max(Math.abs(a),Math.abs(b))===r){const x=i+a,y=j+b;if(x>=0&&y>=0&&x<N&&y<N&&!grid[y*N+x])return[x,y]}return[i,j]}
 export function path(x0,y0,x1,y1){if(!N)return[];const[a,b]=nearest(Math.floor(x0*2),Math.floor(y0*2)),[c,d]=nearest(Math.floor(x1*2),Math.floor(y1*2)),S=b*N+a,T=d*N+c,g=new Float32Array(N*N).fill(1e9),from=new Int32Array(N*N).fill(-1),H=[[0,S]];g[S]=0;
