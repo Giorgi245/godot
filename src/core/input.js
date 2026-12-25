@@ -1,0 +1,22 @@
+import {G} from './state.js';import {clamp,inv} from './math.js';
+export const I={jx:0,jy:0,keys:{},mouse:null,touch:matchMedia('(pointer:coarse)').matches,block:false,run:false};
+export function init(cv,h){const pts=new Map();let joy=null,pinch=0;const J=document.getElementById('joy'),N=J.firstElementChild;
+ const down=e=>{h.wake();if(G.mode!=='play'||G.paused)return;I.touch=e.pointerType!=='mouse';document.body.classList.toggle('touch',I.touch);cv.setPointerCapture?.(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:performance.now()});
+  if(!I.touch){if(G.fight){if(e.button===2)I.block=true;else I.md={x:e.clientX,y:e.clientY,t:performance.now()}}return}
+  if(!joy&&e.clientX<innerWidth*.5&&e.clientY>innerHeight*.28){joy=e.pointerId;J.style.left=e.clientX+'px';J.style.top=e.clientY+'px';J.classList.add('on')}
+  const o=[...pts.entries()].filter(([k])=>k!==joy).map(q=>q[1]);if(o.length===2)pinch=Math.hypot(o[0].x-o[1].x,o[0].y-o[1].y)};
+ const move=e=>{if(e.pointerType==='mouse')I.mouse={x:e.clientX,y:e.clientY};const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+  if(e.pointerId===joy){let x=p.x-p.sx,y=p.y-p.sy;const l=Math.hypot(x,y),m=Math.min(l,54);if(l>4){x=x/l*m;y=y/l*m}N.style.transform=`translate(${x}px,${y}px)`;I.jx=x/54;I.jy=y/54;return}
+  const o=[...pts.entries()].filter(([k])=>k!==joy).map(q=>q[1]);if(o.length===2){const d=Math.hypot(o[0].x-o[1].x,o[0].y-o[1].y);if(pinch>10)G.cam.z=clamp(G.cam.z*d/pinch,.55,2.3);pinch=d}else if(I.touch||(e.buttons&4)||(!G.fight&&e.buttons&1)){G.cam.ox-=dx/G.cam.z;G.cam.oy-=dy/G.cam.z}};
+ const up=e=>{const p=pts.get(e.pointerId);pts.delete(e.pointerId);if(e.pointerId===joy){joy=null;I.jx=I.jy=0;J.classList.remove('on');N.style.transform=''}if(e.button===2)I.block=false;
+  if(!I.touch&&I.md&&G.fight&&e.button===0){const k=I.keys;h.attack(k.KeyA?'left':k.KeyD?'right':k.KeyW?'over':k.KeyS?'thrust':'right',performance.now()-I.md.t>300)}I.md=null;if(p&&Math.hypot(p.x-p.sx,p.y-p.sy)<9&&performance.now()-p.t<350&&!G.fight)h.tap(p.x,p.y)};
+ cv.addEventListener('pointerdown',down);cv.addEventListener('pointermove',move);cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('contextmenu',e=>e.preventDefault());
+ cv.addEventListener('wheel',e=>{e.preventDefault();G.cam.z=clamp(G.cam.z*Math.exp(-e.deltaY*.0012),.55,2.3)},{passive:false});
+ addEventListener('keydown',e=>{if(e.target.matches?.('input,textarea'))return;h.wake();if(e.repeat)return;I.keys[e.code]=1;h.key(e.code,e)});addEventListener('keyup',e=>{delete I.keys[e.code];h.keyup(e.code)});addEventListener('blur',()=>{I.keys={};I.block=false});
+ for(const ev of['gesturestart','dblclick'])document.addEventListener(ev,e=>e.preventDefault());
+ // attack button: tap = thrust, swipe = slash in that direction, long press = heavy blow
+ const A=document.getElementById('b-atk');let a=null;A.addEventListener('pointerdown',e=>{e.preventDefault();h.wake();A.setPointerCapture(e.pointerId);a={x:e.clientX,y:e.clientY,t:performance.now()};A.classList.add('on')});const dir=e=>{const x=e.clientX-a.x,y=e.clientY-a.y;return Math.hypot(x,y)<18?'thrust':Math.abs(x)>Math.abs(y)?(x<0?'left':'right'):y<0?'over':'thrust'};
+ A.addEventListener('pointermove',e=>{if(a){A.dataset.d=dir(e);A.classList.toggle('heavy',performance.now()-a.t>300)}});const fin=e=>{if(!a)return;if(e.type==='pointerup')h.attack(dir(e),performance.now()-a.t>300);a=null;A.classList.remove('on','heavy');delete A.dataset.d};A.addEventListener('pointerup',fin);A.addEventListener('pointercancel',fin);
+ const B=document.getElementById('b-blk');B.addEventListener('pointerdown',e=>{e.preventDefault();B.setPointerCapture(e.pointerId);I.block=true;B.classList.add('on')});for(const q of['pointerup','pointercancel'])B.addEventListener(q,()=>{I.block=false;B.classList.remove('on')});
+ document.getElementById('b-dge').addEventListener('pointerdown',e=>{e.preventDefault();h.dodge()});document.getElementById('b-lck').addEventListener('pointerdown',e=>{e.preventDefault();h.lock()});document.getElementById('b-act').addEventListener('click',()=>h.act())}
+export function vec(){let x=I.jx,y=I.jy;const k=I.keys;if(k.KeyA||k.ArrowLeft)x-=1;if(k.KeyD||k.ArrowRight)x+=1;if(k.KeyW||k.ArrowUp)y-=1;if(k.KeyS||k.ArrowDown)y+=1;const m=Math.min(1,Math.hypot(x,y));if(m<.14)return{x:0,y:0,m:0};const[a,b]=inv(x,y*.8),l=Math.hypot(a,b);const key=!(I.jx||I.jy);return{x:a/l,y:b/l,m:key?(k.ShiftLeft||k.ShiftRight?1:.6):m}}
