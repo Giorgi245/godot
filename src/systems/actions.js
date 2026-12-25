@@ -16,7 +16,7 @@ function fortActors(){if(G.S.flags.fort)return;[['captain',15.4,12.4,.8,{hp:118,
 const R0=r=>r==='puteoli'?[35.4,50]:r==='athenae'?[28.7,49]:r==='alexandria'?[21.7,50]:null;
 export const act={
  refresh,
- autosave(){if(!G.fight&&G.mode==='play')SV.save(0)},
+ autosave(){if(!G.fight&&!G.naval&&G.mode==='play')SV.save(0)},
  pass(min,after){ui.fade(()=>{advance(min);after?.();placeAll();act.autosave()})},
  async go(region,at){const S=G.S;S.region=region;S.inner=null;S.trip=region==='road'?S.trip:null;await build();const q=at||R.spawn;put(q[0],q[1]);G.actors.filter(a=>a.comp).forEach((a,i)=>{a.x=q[0]-.8+i*.8;a.y=q[1]+.7;if(!free(a.x,a.y)){a.x=q[0];a.y=q[1]}});if(REGIONS[region]){if(!S.seen['r.'+region]){S.seen['r.'+region]=1;setTimeout(()=>ui.toast('arrived',{p:t('reg.'+region)}),700)}if(S.party.includes('iris'))act.irisHome?.()}act.autosave()},
  enter(d){ui.fade(async()=>{const p=G.player;G.S.mounted=p.mounted=false;G.S.inner={to:d.to,prop:d.prop,ret:[p.x,p.y+.15]};await build();put(R.spawn[0],R.spawn[1],-1.57);G.actors.filter(a=>a.comp).forEach((a,i)=>{a.x=R.spawn[0]+(i?.9:-.9);a.y=R.spawn[1]-.2});placeAll()})},
@@ -28,8 +28,12 @@ export const act={
  trip(to,mode){const S=G.S,c=act.cost(to,mode);if(!c)return;if(S.money<c.m&&mode==='sea')return ui.toast('nomoney');S.money=Math.max(0,S.money-c.m);act.autosave();S.trip={to,mode,legs:c.legs,i:0};act.leg()},
  // One leg of the journey at a time; at most one roadside scene on each.
  leg(){ui.fade(async()=>{const S=G.S,T=S.trip;if(!T)return;if(T.i>=T.legs.length)return act.arrive();const l=T.legs[T.i];T.i++;const h=l.km/(l.theme==='sea'?SPEED.sea:SPEED[T.mode==='horse'?'horse':'foot'])*24*(S.flags.roads&&l.theme!=='sea'?.85:1);advance(h*60,2);if(T.mode==='horse')gain('riding',l.km*.02);else if(l.theme!=='sea')gain('athletics',l.km*.008);
-   if(l.theme==='sea'){if(Math.random()<.22){advance(1440,2);news('sea.storm',{})}if(!(l.km>500&&Math.random()<.75)||S.flags.nosea)return T.i>=T.legs.length?act.arrive():setTimeout(act.leg,500)}
+   if(l.theme==='sea'){if(Math.random()<(S.party.includes('paser')?.05:.22)){advance(1440,2);news('sea.storm',{})}if(!(l.km>500&&Math.random()<.75)||S.flags.nosea)return T.i>=T.legs.length?act.arrive():setTimeout(act.leg,500)}
    const e=pickEncounter(l);if(!e)return T.i>=T.legs.length?act.arrive():setTimeout(act.leg,500);S.region='road';S.inner=null;T.enc=e;await build();put(R.spawn[0]+3,R.spawn[1],0);G.actors.filter(a=>a.comp).forEach((a,i)=>{a.x=R.spawn[0]+1.6;a.y=R.spawn[1]-.5+i});S.mounted=T.mode==='horse'&&l.theme!=='sea';act.mountSync()})},
+ // A cruise that starts and ends in the same harbour, with one meeting on the way.
+ cruise(at,type){act.autosave();const S=G.S;S.trip={to:at,mode:'sea',legs:[{from:at,to:at,km:90,theme:'sea'}],i:1,enc:{type:'navy',king:type,seed:Math.floor(Math.random()*9000)+1,theme:'sea'}};ui.fade(async()=>{advance(840,2);S.region='road';S.inner=null;await build();put(R.spawn[0]+3,R.spawn[1],0);G.actors.filter(a=>a.comp).forEach((a,i)=>{a.x=R.spawn[0]+1.6;a.y=R.spawn[1]-.5+i});S.mounted=G.player.mounted=false})},
+ seaLost(to,k,v){ui.fade(async()=>{const S=G.S;advance(1440,2);S.trip=null;if(S.contract?.type==='escort')S.contract=null;await act.go(to);G.player.state='idle';placeAll();note(k,v);act.autosave()})},
+ seaHint(){ui.sea();if((G.S.flags.seah||0)>2)return;G.S.flags.seah=(G.S.flags.seah||0)+1;ui.hint(document.body.classList.contains('touch')?'nv.touch':'nv.pc')},note:(k,v)=>note(k,v),
  mountSync(){G.player.mounted=G.S.mounted;if(G.S.horse)G.player.coat=G.S.horse.coat},
  async arrive(){const S=G.S,T=S.trip,r=T.to,from=T.legs.at(-1).from;const sea=T.legs.at(-1).theme==='sea';S.region=r;S.mounted=T.mode==='horse';await act.go(r,sea&&R0(r)?R0(r):null);const ex=R.exits[from<r?0:R.exits.length-1];if(!sea&&ex){let[x,y]=ex;const cx=R.size/2;x+=(cx-x)*.12;y+=(cx-y)*.12;if(free(x,y))put(x,y);G.actors.filter(a=>a.comp).forEach((a,i)=>{a.x=x+(i?.7:-.7);a.y=y})}act.mountSync();placeAll();T.done?.();act.arrived?.(r)},
  cont(){const T=G.S.trip;if(!T)return;T.enc=null;T.i>=T.legs.length?ui.fade(()=>act.arrive()):act.leg()},

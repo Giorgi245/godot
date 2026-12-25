@@ -4,7 +4,7 @@ export const TYPES={
  recruit:{cost:30,pay:12,atk:7,def:6,mor:48,speed:1.5,cls:'inf',in:['vibianum','capua','montes']},spear:{cost:55,pay:16,atk:9,def:9,mor:56,speed:1.45,cls:'inf',anti:1.7,in:['montes','capua']},
  heavy:{cost:95,pay:24,atk:12,def:13,mor:68,speed:1.4,cls:'inf',in:['capua','roma']},veteran:{cost:190,pay:40,atk:16,def:16,mor:88,speed:1.45,cls:'inf',in:['castra','roma'],need:25},
  archer:{cost:85,pay:22,atk:6,def:4,mor:52,speed:1.6,cls:'miss',range:13,dmg:8,in:['puteoli','roma']},slinger:{cost:45,pay:14,atk:4,def:3,mor:46,speed:1.75,cls:'miss',range:11,dmg:6,in:['puteoli','montes']},
- horse:{cost:210,pay:46,atk:15,def:10,mor:70,speed:3.5,cls:'cav',in:['castra','capua'],need:15}};
+ horse:{cost:210,pay:46,atk:15,def:10,mor:70,speed:3.5,cls:'cav',in:['castra','capua'],need:15},gaul:{cost:80,pay:18,atk:12,def:8,mor:62,speed:1.6,cls:'inf',in:['bibracte']}};
 export const A=()=>G.S.army;
 export const men=()=>A().units.reduce((a,u)=>a+u.n,0);
 export const cap=()=>Math.round(20+G.S.skills.command*4+(G.S.pol.office||0)*20+(G.S.hist.side?80:0)+(G.S.legion.rank>=3?40:0));

@@ -5,7 +5,7 @@ export const EST={
  farm:{r:'capua',price:9600,keep:70,out:'grain',per:7.6,max:8,door:'cfarm'},perfumery:{r:'capua',price:16000,keep:120,out:'perfume',per:2.4,max:6},
  store:{r:'puteoli',price:14400,keep:90,out:'garum',per:6.7,max:6,door:'pshop'},ship:{r:'puteoli',price:32000,keep:420,ship:1,max:8},
  insula:{r:'roma',price:48000,keep:380,rent:1500},domus:{r:'roma',price:64000,keep:300,door:'domusr'},
- villa:{r:'villa',price:40000,keep:260,out:'wine',per:28,max:14,door:'manor'},flock:{r:'montes',price:5600,keep:40,out:'wool',per:6.2,max:5}};
+ villa:{r:'villa',price:40000,keep:260,out:'wine',per:28,max:14,door:'manor'},ghouse:{r:'bibracte',price:3600,keep:14,door:'b2'},mine:{r:'bibracte',price:11200,keep:80,out:'iron',per:5.4,max:8},ahouse:{r:'athenae',price:8000,keep:20,door:'ahouse1'},apots:{r:'athenae',price:9600,keep:70,out:'pottery',per:13,max:8},xhouse:{r:'alexandria',price:11200,keep:26,door:'xhouse1'},xglass:{r:'alexandria',price:19200,keep:130,out:'glass',per:3.7,max:10},flock:{r:'montes',price:5600,keep:40,out:'wool',per:6.2,max:5}};
 export const own=id=>G.S.estate[id];
 export const upCost=id=>Math.round(EST[id].price*.22*((own(id).up||0)+1));
 export function buy(id){const S=G.S,e=EST[id];if(S.money<e.price)return false;S.money-=e.price;S.estate[id]={w:e.max?2:0,up:0,mgr:0,stock:0,since:day(),log:0};return true}

@@ -4,7 +4,7 @@ export const HOUSES={claudia:{f:'claudii',rival:'porcii',dowry:26000,need:22},po
 export const LOVES={fabia:{r:'vibianum'},cornelia:{r:'vibianum'},licinia:{r:'roma'}};
 const LOOK={claudia:{skin:'#d8ae8a',hair:'#6b4226',tunic:'#a8483a',palla:'#d9b765'},pompeia:{skin:'#c99a74',hair:'#2c1c13',tunic:'#3f5a6a',palla:'#c9a76a'},porcia:{skin:'#d8ae8a',hair:'#4a3020',tunic:'#e2d8c2',palla:'#6d5a74'},iulia:{skin:'#e0b896',hair:'#8a5a34',tunic:'#7a2438',palla:'#ece4d2'}};
 export const F=()=>G.S.fam||(G.S.fam={sp:null,kids:[],due:0,court:{},ex:[]});
-export const home=()=>{const E=Object.keys(G.S.estate).filter(id=>EST[id].door||id==='room'||id==='insula');return ['domus','villa','house','farm','insula','store','perfumery','room'].find(k=>E.includes(k))||null};
+export const home=()=>{const E=Object.keys(G.S.estate).filter(id=>EST[id].door||id==='room'||id==='insula');return ['domus','villa','house','farm','insula','store','perfumery','xhouse','ahouse','ghouse','room'].find(k=>E.includes(k))||null};
 const named=()=>G.S.pol.office>1||G.S.money>60000||(G.S.rep.roma||0)>=30||G.S.legion.rank>=3;
 export function why(k){const h=HOUSES[k];if(F().sp)return'fa.why.wed';if(favour(h.f)<h.need)return'fa.why.fav';if(!home()||home()==='room')return'fa.why.home';if(!named())return'fa.why.name';if(k==='claudia'&&G.S.dead.clodius)return null;return null}
 function wed(k,house){const S=G.S,f=F(),r=EST[home()].r;f.sp={k,house:house?HOUSES[k].f:null,love:house?18:60,day:day(),home:home()};f.due=0;if(house){const h=HOUSES[k];S.money+=h.dowry;lean(h.f,28);lean(h.rival,-12);infl(14)}else{att(k,60);rep(r==='vibianum'?'town':r,8);infl(2)}act.pass(480,()=>{note(house?'fa.wed.house':'fa.wed.love',{n:t('n.'+k),m:money(house?HOUSES[k].dowry:0)});sfx('good')});act.autosave()}
