@@ -1,4 +1,4 @@
-import {G,hour} from '../core/state.js';import {R} from '../data/map.js';
+import {fill} from './games.js';import {G,hour} from '../core/state.js';import {R,ARENA} from '../data/map.js';
 // All sound is synthesised: no external files.
 let A=null,out,mus,amb,noiseB,wind,crowd,water,next=0,beat=0;
 export function start(){if(A){A.resume?.();return}try{A=new(window.AudioContext||window.webkitAudioContext)()}catch{return}out=A.createGain();out.connect(A.destination);mus=A.createGain();mus.connect(out);amb=A.createGain();amb.connect(out);
@@ -29,9 +29,12 @@ let tb=0;
 const BED={town:[.15,.04,.10,1],city:[.26,.03,.08,.35],port:[.14,.22,.17,.5],camp:[.08,0,.13,.6],mountain:[.02,.05,.24,1],farm:[.02,.02,.10,1.4],forest:[0,.02,.14,1.5],battle:[.34,0,.16,0],tavern:[.24,0,.02,0],temple:[.02,.02,.05,0],room:[.02,0,.03,0],cave:[.01,.05,.08,0],oppidum:[.10,0,.16,1.2],agora:[.16,.06,.10,.6],delta:[.2,.18,.14,.3],ship:[.03,.34,.3,.12]};
 export function update(dt){if(!A||A.state!=='running')return;const p=G.player,h=hour(),night=h>20.5||h<5.5,F=G.fight,B=BED[R?.amb]||BED.town;const T=A.currentTime,set=(n,v)=>n.gain.setTargetAtTime(v,T,.6);
  const near=G.actors.reduce((a,q)=>a+(q.npc&&!q.hidden&&Math.hypot(q.x-p.x,q.y-p.y)<9?1:0),0),wet=R?.sea?R.deck?1:Math.max(.25,1-Math.max(0,34-p.y)/26):R?.river?Math.max(0,1-Math.abs(p.x-R.river(p.y))/9)*4:1;
- set(wind,B[2]+(R?.indoor?0:G.weather*.12));set(crowd,F?.arena?.30:F?.battle?.34:B[0]*Math.min(1,near/7)*(night&&!R?.indoor?.25:1));set(water,B[1]*wet+(R?.indoor?0:G.weather*.14));
+ set(wind,B[2]+(R?.indoor?0:G.weather*.12));set(crowd,F?.arena?.30:F?.battle?.34:arenaHum(p)+B[0]*Math.min(1,near/7)*(night&&!R?.indoor?.25:1));set(water,B[1]*wet+(R?.indoor?0:G.weather*.14));
  tb-=dt;if(tb<0){tb=night?.5+Math.random():(1.4+Math.random()*5)/Math.max(.2,B[3]);if(!F&&!G.weather&&B[3]&&!R?.indoor)sfx((R?.amb==='port'||R?.amb==='delta'||R?.amb==='ship')&&!night&&Math.random()<.6?'gull':night?'cricket':'bird',1,near>5?.6:1.2)}
  const v=G.actors.find(a=>a.state==='hammer');if(v){const q=(v.anim*1.15+v.seed)%1;if(q<v.lq){const d=Math.hypot(p.x-v.x,p.y-v.y);if(d<12)sfx('anvil',1,1.4*(1-d/12))}v.lq=q}
  // generative lyre: calm in town, sparse at night, driven in combat
  if(T>next){const tempo=F?.21:night?.62:.4,b=F?146.8:night?110:({city:146.8,port:123.5,camp:98,mountain:110,farm:138.6,tavern:155.6,temple:87.3,forest:116.5,oppidum:123.5,agora:138.6,delta:130.8,ship:104})[R?.amb]||130.8;next=T+tempo;beat++;if(F){if(beat%4===0)tone(78,.2,.32,'sine',0,46,mus);if(beat%4===2)tone(112,.1,.14,'sine',0,70,mus);if(beat%2===0||Math.random()<.35){mel+=Math.floor(Math.random()*3)-1;mel=Math.max(0,Math.min(9,mel));pluck(hz(mel,b),.11)}}
   else{if(rest>0){rest--;return}if(beat%64===0)song=Math.floor(Math.random()*3);const am=R?.amb;if(!night&&(am==='delta'||am==='city'||am==='tavern'||am==='oppidum')&&song!==1){const p=beat%8;if(p===0)drum(96,.10);if(p===3||p===6)drum(168,.05);if(am==='delta'&&p===7)drum(210,.035)}if(song===2&&beat%6===0&&Math.random()<.6){mel=Math.max(2,Math.min(9,mel+Math.floor(Math.random()*5)-2));pipe(hz(mel,b),.028,tempo*(4+Math.random()*2));return}if(beat%8===0){pluck(hz(-7,b*2),.12);pluck(hz(-3,b*2),.07,.05)}if(Math.random()<(night?.4:.62)){mel+=[-2,-1,-1,1,1,2][Math.floor(Math.random()*6)];mel=Math.max(0,Math.min(11,mel));pluck(hz(mel,b),.10)}if(beat%48===0)rest=30+Math.floor(Math.random()*40)}}}
+
+// Voices from the benches reach the nearby streets.
+const arenaHum=p=>{const f=fill();if(f<.1||!ARENA)return 0;const d=Math.hypot(p.x-(ARENA.x0+ARENA.x1)/2,p.y-(ARENA.y0+ARENA.y1)/2);return f*.26*Math.max(0,1-d/24)};

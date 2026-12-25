@@ -1,6 +1,6 @@
 import {ITEMS} from '../data/items.js';
 export const VERSION=2;
-export const G={S:null,player:null,actors:[],mode:'title',fight:null,battle:null,cam:{x:31,y:28,z:Math.min(innerWidth,innerHeight)<500?.76:1.15,ox:0,oy:0,shake:0},fx:[],msg:null,time:0,paused:false,near:null,weather:0,chase:0,opt:{lang:'ru',vol:.7,music:.5,q:2,hints:1}};
+export const G={S:null,player:null,actors:[],mode:'title',fight:null,battle:null,cam:{x:31,y:28,z:Math.min(innerWidth,innerHeight)<500?.92:1.25,ox:0,oy:0,shake:0},fx:[],msg:null,time:0,paused:false,near:null,weather:0,chase:0,opt:{lang:'ru',vol:.7,music:.5,q:2,hints:1}};
 export const GOODS=['wine','oil','grain','wool','pottery','garum','perfume','spice','iron','timber','salt','glass'];
 export function newState(name){return{v:VERSION,name:name||'Marcus',min:7*60+30,x:26.6,y:31.8,a:-.6,hp:100,food:70,money:64,inv:[],stash:[],eq:{},
  skills:{blade:5,polearm:5,axe:5,unarmed:8,shield:5,athletics:8,trade:5,speech:5,riding:3,command:3,stealth:5},

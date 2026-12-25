@@ -36,7 +36,7 @@ export function walk(a,dt,v){if(!a.route.length){a.speed=0;return false}const[x,
 const face=(a,b)=>{a.a=Math.atan2(b.y-a.y,b.x-a.x)};
 const base=(o={})=>({shoe:'#5a3d26',skin:pick(SK),hair:pick(HR.slice(0,5)),tunic:pick(['#b79d74','#8a5b45','#6e7564','#a28a55']),...o});
 export function clear(){G.actors=G.actors.filter(a=>!a.life);ev=null;script=[];bubbles.length=0}
-const gone=()=>{ev=null;evT=70+Math.random()*60;for(const a of G.actors)if(a.life)a.brain=leave;G.actors=G.actors.filter(a=>!a.life||dist(a,G.player)<14)};
+const gone=()=>{ev=null;evT=70+Math.random()*60;for(const a of G.actors)if(a.life&&!a.bout)a.brain=leave;G.actors=G.actors.filter(a=>!a.life||a.bout||dist(a,G.player)<14)};
 // Actors of a finished scene walk off and vanish out of sight.
 function leave(a,dt){if(!a.bye){a.bye=1;const s=pick(spots());a.route=path(a.x,a.y,s[0],s[1]);a.drawn=0;a.weapon=null}if(!walk(a,dt,1.4)||dist(a,G.player)>15)G.actors=G.actors.filter(q=>q!==a)}
 const near=(r0,r1)=>{const p=G.player,L=spots().filter(s=>{const d=Math.hypot(s[0]-p.x,s[1]-p.y);return d>r0&&d<r1&&free(s[0],s[1])});return L.length?pick(L):null};

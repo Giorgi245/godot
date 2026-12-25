@@ -15,7 +15,7 @@ float m0(ivec2 q){ivec2 s=textureSize(mat,0);if(q.x<0||q.y<0||q.x>=s.x||q.y>=s.y
 bool hard(float m){return m>4.5&&m<10.5;}
 vec3 tx(float m,vec2 p,out float hgt){vec2 q=p/8.;if(m<.5||m>3.5&&m<4.5||m>.5&&m<1.5){q+=vec2(nz(p*.11),nz(p*.11+7.))*.0;}vec3 c=texture(T,vec3(q,m)).rgb;
  if(m<4.5){vec3 d=texture(T,vec3(mat2(.8,.6,-.6,.8)*q*.71+.37,m)).rgb;c=mix(c,d,smoothstep(.40,.62,nz(p*.33+m*5.)));}hgt=dot(c,vec3(.33));
- if(m<.5){float k=nz(p*.23+3.)*.7+nz(p*.9)*.3;c=mix(c*vec3(.86,.98,.80),c*vec3(1.20,1.06,.92),k);c=mix(c,vec3(hgt)*vec3(1.62,1.32,.90),dry*.75*(.6+.6*k));c=mix(c,c*vec3(.80,.92,.95),cold);hgt*=1.25;}
+ if(m<.5){float k=nz(p*.23+3.)*.7+nz(p*.9)*.3;c=mix(c*vec3(1.42,1.40,1.18),c*vec3(1.95,1.62,1.36),k);c=mix(c,vec3(hgt)*vec3(2.35,1.95,1.36),dry*.75*(.6+.6*k));c=mix(c,c*vec3(.80,.92,.95),cold);hgt*=1.25;}
  return c;}
 void main(){vec2 F=vec2(gl_FragCoord.x,V.w-gl_FragCoord.y),S=V.xy+F/V.z,p=vec2(S.x/${HX}.+S.y/${HY}.,S.y/${HY}.-S.x/${HX}.)*.5;
  vec2 g=(p+${PAD}.)*${MQ}.,w=vec2(nz(p*2.3),nz(p*2.3+19.))-.5,w2=vec2(nz(p*9.),nz(p*9.+11.))-.5;float a0=m0(ivec2(floor(g)));vec2 gw=g+w*2.6+w2*1.5;float a1=m0(ivec2(floor(gw)));if(!(hard(a0)&&hard(a1)))g=gw;else g+=w2*.3;

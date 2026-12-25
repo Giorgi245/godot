@@ -88,3 +88,5 @@ body:not([data-mode=play]) :is(#goal,#mini){display:none!important}
 #atlas.w .card2{left:auto;right:max(12px,env(safe-area-inset-right));transform:none;width:min(350px,46vw);max-height:calc(100% - 76px);overflow:auto;touch-action:pan-y;flex-direction:column;align-items:stretch}#atlas.w .card2 div{flex:none}#atlas.w .card2.tip{width:auto;max-width:60vw}.card2 .warn{font-size:14px}.way{border-top:1px solid #a78c5c77;padding-top:8px}.way .btn{width:100%;margin-bottom:3px}.way.no b{font-size:15px;color:#6a5238}.way small{margin-bottom:5px}
 @media(orientation:portrait) and (max-width:640px){#atlas.w .card2{left:3vw;right:3vw;width:auto;max-height:52%}}
 #panel .tabs{overflow-x:auto;scrollbar-width:none;touch-action:pan-x}#panel .tabs button{white-space:nowrap;padding:0 9px}
+
+ol.steps{margin:0 0 10px;padding-left:22px}ol.steps li{margin:7px 0;line-height:1.45}p.dim{opacity:.75}
