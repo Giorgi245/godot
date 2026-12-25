@@ -1,4 +1,4 @@
-import {G,take,has,gain,equipped,syncGear,rep} from '../core/state.js';import {ITEMS} from '../data/items.js';import {angDiff,clamp,dist,inv} from '../core/math.js';import {collide} from '../world/nav.js';import {sfx} from './audio.js';import {fx,floatText} from './effects.js';
+import {G,take,has,gain,equipped,syncGear,rep} from '../core/state.js';import {ITEMS} from '../data/items.js';import {angDiff,clamp,dist,inv} from '../core/math.js';import {collide,path} from '../world/nav.js';import {sfx} from './audio.js';import {fx,floatText} from './effects.js';
 export const DIR={right:{d:1,s:1,arc:1,r:0},left:{d:.95,s:.95,arc:1,r:0},over:{d:1.28,s:1.18,arc:.55,r:0},thrust:{d:.92,s:.9,arc:.42,r:.2}};
 const base={hp:80,speed:1.9,block:.35,dodge:.12,aggr:1,heavy:.15,react:.16,combo:1,pow:.8,yieldAt:.16,pref:0};
 // Archetypes differ in behaviour, not only in health.
@@ -18,8 +18,8 @@ export const FOES={
  raider:{...base,hp:78,speed:2.2,block:.3,dodge:.15,aggr:1.35,heavy:.35,combo:2,pow:.92,weapon:'spatha',shield:'parmula',look:{skin:'#d8ae8a',hair:'#8f6a3a',beard:1,tunic:'#4f5f43',cloak:'#6d5a3c',bulk:1.1,size:1.04}},
  captain:{...base,hp:140,speed:2.05,block:.55,dodge:.2,aggr:1.3,heavy:.3,combo:3,pow:1.08,weapon:'gladius_fine',shield:'scutum_vet',armor:'lorica_off',helmet:'galea_off',look:{skin:'#b9825c',hair:'#8f8a82',tunic:'#5f1f2a',cloak:'#7a1230',boots:1,bulk:1.12,scar:1}},
  citizen:{...base,hp:38,speed:2,block:.05,aggr:.7,pow:.5,weapon:'fists',yieldAt:.4,look:{}},
- wolf:{...base,beast:1,hp:34,speed:3,block:0,dodge:.3,aggr:1.5,heavy:0,pow:1,weapon:'fangs',yieldAt:0,look:{size:.6}},
- boar:{...base,beast:1,hp:74,speed:2.6,block:0,dodge:0,aggr:1,heavy:.4,pow:1,weapon:'tusks',yieldAt:0,look:{size:.6}},
+ wolf:{...base,beast:1,hp:50,speed:3.2,block:0,dodge:.4,aggr:2.2,heavy:0,pow:1.35,weapon:'fangs',yieldAt:0,look:{size:.6}},
+ boar:{...base,beast:1,hp:115,speed:2.9,block:0,dodge:0,aggr:1.5,heavy:.5,pow:1.5,weapon:'tusks',yieldAt:0,look:{size:.6}},
 };
 export function makeFoe(kind,x,y,mod={}){const D={...FOES[kind],...mod};return{foe:1,kind,ai:D,beast:D.beast?kind:0,ammo:D.ammo||0,look:D.look,weapon:D.weapon,shield:D.shield,armor:D.armor,helmet:D.helmet,x,y,a:0,hp:D.hp,max:D.hp,sta:100,state:'idle',st:0,anim:Math.random()*9,seed:Math.random(),speed:0,phase:0,drawn:1,cd:.8+Math.random(),side:Math.random()<.5?1:-1,habit:{},name:mod.name,gear:mod.gear}}
 const wpn=f=>ITEMS[f.weapon]||ITEMS.fists;
@@ -68,14 +68,19 @@ export function step(f,dt){f.anim+=dt;f.counter=Math.max(0,(f.counter||0)-dt);if
   if(f.netted>0)f.netted-=dt;f.sta=clamp(f.sta+dt*(f.state==='block'?6:f.state==='attack'||f.state==='dodge'?0:f.speed>2.4?5:21),0,100);}
 export function update(dt){const F=G.fight,p=G.player;if(!F||F.battle)return;F.t+=dt;const all=[p,...F.allies,...F.foes];flyAll(dt,F);
  for(const f of all){step(f,dt);
-  if(f.ai)think(f,dt,F);collide(f,.24,F.arena)}
- for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){const a=all[i],b=all[j];if(a.state==='dead'||b.state==='dead')continue;const d=dist(a,b);if(d<.5&&d>.001){const k=(.5-d)/2/d,x=(b.x-a.x)*k,y=(b.y-a.y)*k;a.x-=x;a.y-=y;b.x+=x;b.y+=y}}
+  if(f.ai&&!detour(f,dt,F))think(f,dt,F);collide(f,.24,F.arena)}
+ // With the hero down, a fight that drags on is settled by whoever is in better shape.
+ if(!alive(p)&&F.endT==null&&(F.dn=(F.dn||0)+dt)>14){const w=L=>L.filter(alive).reduce((a,f)=>a+f.hp,0);for(const f of w(F.allies)>w(F.foes)?F.foes:F.allies)if(alive(f))down(f)}
+ for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){const a=all[i],b=all[j];if(a.state==='dead'||b.state==='dead')continue;if(dist(a,b)<.002)b.x+=.01;const d=dist(a,b);if(d<.5){const k=(.5-d)/2/d,x=(b.x-a.x)*k,y=(b.y-a.y)*k;a.x-=x;a.y-=y;b.x+=x;b.y+=y}}
  const lost=!alive(p)&&!F.allies.some(alive),won=F.foes.every(f=>f.state==='dead'||f.state==='yield');if((lost||won)&&F.endT==null){F.endT=1.9;F.won=won;if(F.arena)sfx('cheer')}
  if(F.endT!=null){F.endT-=dt;if(F.endT<=0){const w=F.won;G.fight=null;G.lock=null;if(w&&p.hp<8)p.hp=8;p.state='idle';p.drawn=0;p.speed=0;p.netted=0;for(const a of F.allies)a.drawn=0;G.actors=G.actors.filter(a=>!a.foe||(!F.arena&&a.state==='dead'));syncGear();F.done(w,F)}}
  if(G.lock&&(G.lock.state==='dead'||G.lock.state==='yield'))G.lock=G.locked?F.foes.find(f=>f.state!=='dead'&&f.state!=='yield')||null:null}
 function pick(f){const T=enemiesOf(f).filter(alive);if(!T.length)return null;f.tt=(f.tt||0)-1;if(f.tg&&alive(f.tg)&&f.tt>0)return f.tg;f.tt=40;return f.tg=T.sort((a,b)=>dist(a,f)-dist(b,f)+(isP(a)?-.6:0)-(isP(b)?-.6:0))[0]}
+// Fighters blocked by walls stop pushing and walk around them.
+function detour(f,dt,F){if(!alive(f)||busy(f)||f.netted>0||F.arena)return false;if(f.way?.length){const w=f.way[0],dx=w[0]-f.x,dy=w[1]-f.y,d=Math.hypot(dx,dy),q=pick(f);f.wayT-=dt;if(d<.3)f.way.shift();if(!q||dist(f,q)<1.5||f.wayT<0){f.way=[];return false}if(d>.01){const v=f.ai.speed*dt;f.x+=dx/d*v;f.y+=dy/d*v;f.a+=angDiff(Math.atan2(dy,dx),f.a)*Math.min(1,dt*9);f.speed=f.ai.speed;f.phase+=v*4.9;f.state='idle'}return true}
+ f.pt=(f.pt||0)+dt;if(f.pt<.9)return false;const m=Math.hypot(f.x-(f.ox??1e9),f.y-(f.oy??1e9));f.pt=0;f.ox=f.x;f.oy=f.y;const q=pick(f);if(q&&m<.3&&dist(f,q)>1.9){f.way=path(f.x,f.y,q.x,q.y);f.wayT=6}return false}
 function think(f,dt,F){const p=pick(f),A=f.ai;if(!p){f.speed=0;if(f.state==='block')f.state='idle';if(F.arena&&!busy(f))f.state='cheer';return}
- const dx=p.x-f.x,dy=p.y-f.y,d=Math.hypot(dx,dy),ang=Math.atan2(dy,dx);f.cd-=dt;if((f.painT=(f.painT||0)-dt)<0)f.pain=0;f.speed=0;if(f.state==='cheer')f.state='idle';
+ const dx=p.x-f.x||.01,dy=p.y-f.y,d=Math.hypot(dx,dy),ang=Math.atan2(dy,dx);f.cd-=dt;if((f.painT=(f.painT||0)-dt)<0)f.pain=0;f.speed=0;if(f.state==='cheer')f.state='idle';
  if(!busy(f)||(f.state==='attack'&&f.st<.3))f.a+=clamp(angDiff(ang,f.a),-6.5*dt,6.5*dt);
  // learns the player's favourite direction: repeating one attack makes it easier to stop
  if(A.block+A.dodge>0&&p.state==='attack'&&f.seenId!==p.attackId&&p.st>A.react&&d<wpn(p).reach+.75&&!busy(f)){f.seenId=p.attackId;const h=f.habit;for(const k in h)h[k]*=.62;const known=h[p.dir]||0;h[p.dir]=known+1;const r=Math.random(),bl=clamp(A.block+known*.26-(p.heavy?.05:0),0,.92);if(r<bl&&f.sta>18){setBlock(f,1);f.hold=.45+Math.random()*.3;f.bt=Math.random()<.12+known*.05?0:.25}else if(r<bl+A.dodge&&f.sta>20)startDodge(f,-dx*.6-dy*f.side,-dy*.6+dx*f.side)}

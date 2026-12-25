@@ -92,10 +92,10 @@ const P={
  porch(b){const f=frame(b,b.h+1.1,30),{c}=f,r=rng(b.x0*17+b.y0),alongX=b.ax==='y',w=b.x1-b.x0,d=b.y1-b.y0,L=alongX?w:d,n=Math.max(2,Math.round(L/1.35)+1);f.base();
   for(let i=0;i<n;i++){const q=.14+(L-.28)*i/(n-1),x=alongX?b.x0+q:b.x1-.14,y=alongX?b.y1-.14:b.y0+q;column(c,sx(x,y),sy(x,y),b.h*ZS-6,6.4);c.fillStyle='rgba(130,44,32,.62)';const X=sx(x,y),Y=sy(x,y);c.fillRect(X-6.2,Y-34,12.4,33);c.fillStyle='rgba(30,10,16,.3)';c.fillRect(X+1.5,Y-34,4.8,33)}
   if(alongX){f.fy(b.x0,b.y1-.05,b.h);plank(c,w,.17,r,0,1);f.slope(b.x0-.12,b.y0,b.h+.66,[1,0,0],[0,1,-.32]);tiles(c,w+.24,d+.14,r,0)}else{f.fx(b.x1-.05,b.y0,b.h);plank(c,d,.17,r,1,1);f.slope(b.x0,b.y0-.12,b.h+.66,[0,1,0],[1,0,-.32]);tiles(c,d+.24,w+.14,r,1)}return f},
- aqueduct(b){const f=frame(b,b.h+.4,16),{c}=f,r=rng(71),w=b.x1-b.x0,n=13;f.fy(b.x0,b.y1);const A=archFace(c,w,b.h-.5,n,.72,2.55,r,0);
+ aqueduct(b){const f=frame(b,b.h+.4,16),{c}=f,r=rng(71+(b.x0|0)),w=b.x1-b.x0,n=b.n||13;f.fy(b.x0,b.y1);const A=archFace(c,w,b.h-.5,n,.72,2.55,r,0);
   for(let i=0;i<n;i++){f.base();const x=b.x0+.72+i*(A.span+.72);c.save();f.fy(b.x0,b.y1);c.beginPath();const u=x-b.x0;c.moveTo(u,0);c.lineTo(u,2.55);c.arc(u+A.span/2,2.55,A.span/2,Math.PI,0,true);c.lineTo(u+A.span,0);c.closePath();c.clip();f.fx(x,b.y0);stone(c,1.1,3.6,r,'#8d7d66',1);c.restore()}
   f.fy(b.x0-.05,b.y1+.05,b.h-.5);stone(c,w+.1,.5,r,'#c4b190',0);R(c,'#e0d0ac',0,.42,w+.1,.08);R(c,'rgba(50,34,20,.5)',0,0,w+.1,.05);f.fx(b.x1,b.y0);stone(c,1.1,b.h,r,'#b9a684',1);f.top(b.x0,b.y0,b.h);R(c,'#c9b793',0,0,w,1.1);R(c,'#4b4336',0,.4,w,.3);
-  for(let i=0;i<7;i++){f.fy(b.x0+r()*w*.9,b.y1);c.translate(0,b.h);c.scale(1,-1);ivy(c,1.4,2+r()*1.6,r)}return f},
+  for(let i=0;i<(b.n?2:7);i++){f.fy(b.x0+r()*w*.8,b.y1);c.translate(0,b.h);c.scale(1,-1);ivy(c,1.4,2+r()*1.6,r)}return f},
  gate(b){const f=frame(b,b.h+.8,20),{c}=f,r=rng(23),w=b.x1-b.x0,d=b.y1-b.y0;f.fy(b.x0,b.y1);stone(c,w,b.h,r,'#b9a684',0);f.fx(b.x1,b.y0);archFace(c,d,b.h,1,1.25,1.55,r,1);c.beginPath();const sp=d-2.5;
   c.save();c.moveTo(1.25,0);c.lineTo(1.25,1.55);c.arc(d/2,1.55,sp/2,Math.PI,0,true);c.lineTo(d-1.25,0);c.closePath();c.clip();f.fy(b.x0,b.y0+1.25);stone(c,w,b.h,r,'#7d6e59',1);c.restore();
   f.fx(b.x1+.03,b.y0,3.2);stone(c,d,.14,r,'#d8c7a3',1);f.fx(b.x1+.02,b.y0+1,3.42);R(c,'#8f8370',0,0,d-2,.34);c.save();c.translate(d-2.15,.08);c.scale(-1,1);c.fillStyle='#3b1712';c.font='600 .26px Georgia,serif';c.scale(1,-1);c.fillText('COLONIA·VIBIANVM',0,0);c.restore();

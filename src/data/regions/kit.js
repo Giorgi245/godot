@@ -12,3 +12,6 @@ export function scatter(R,seed,tries,max,kind,gap=()=>1.7){const r=rng(seed),T=[
 export const onPath=(paths,x,y,w)=>{for(const p of paths)for(let i=1;i<p.length;i++)if(segDist(x,y,p[i-1],p[i])<w)return true;return false};
 export const wob=(x,y,k=.9)=>(noise(x*1.7,y*1.7)-.5)*k;
 export const inR=(x,y,a,b,c,d)=>x>a&&x<c&&y>b&&y<d;
+
+// A long aqueduct is cut into pieces of a few arches so that no single picture grows too large for phones.
+export const aqueduct=(x0,x1,y,h,n)=>{const o=[],w=(x1-x0)/n;for(let i=0;i<n;i+=4){const k=Math.min(4,n-i);o.push({k:'aqueduct',x0:x0+i*w,x1:x0+(i+k)*w,y0:y,y1:y+1.1,h,n:k})}return o};

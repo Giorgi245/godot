@@ -1,5 +1,5 @@
 // Road network drawn as a schematic itinerary, the way Romans themselves mapped roads. Distances in kilometres.
-export const NODES={castra:[64,10],roma:[27,33],montes:[80,43],villa:[24,58],vibianum:[52,60],capua:[70,74],puteoli:[36,86]};
+export const NODES={castra:[64,10],roma:[27,33],montes:[80,43],villa:[21,54],vibianum:[55,61],capua:[70,74],puteoli:[36,86]};
 export const ROUTES=[['roma','castra',360,'hill'],['roma','villa',175,'wood'],['villa','vibianum',22,'wood'],['vibianum','capua',24,'wood'],['capua','puteoli',36,'coast'],['villa','puteoli',48,'coast'],['capua','montes',62,'hill'],['vibianum','montes',58,'hill'],['roma','montes',190,'hill'],['puteoli','roma',230,'sea']];
 export const SPEED={foot:32,horse:60,sea:120};
 export function route(a,b,sea){const D={[a]:0},from={},todo=new Set(Object.keys(NODES));const E=ROUTES.filter(r=>sea||r[3]!=='sea');while(todo.size){let u=null;for(const k of todo)if(D[k]!=null&&(u==null||D[k]<D[u]))u=k;if(u==null||u===b)break;todo.delete(u);for(const[p,q,km,th]of E){const v=p===u?q:q===u?p:null;if(!v||!todo.has(v))continue;const c=D[u]+km*(th==='sea'?.25:1);if(D[v]==null||c<D[v]){D[v]=c;from[v]=[u,km,th]}}}const legs=[];let v=b;while(v!==a){const f=from[v];if(!f)return null;legs.unshift({from:f[0],to:v,km:f[1],theme:f[2]});v=f[0]}return legs}

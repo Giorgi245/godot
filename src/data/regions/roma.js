@@ -1,4 +1,4 @@
-import {M,H,P,brazier,vexil,stall,amph,crate,scatter,inR,wob} from './kit.js';
+import {M,H,P,aqueduct,brazier,vexil,stall,amph,crate,scatter,inR,wob} from './kit.js';
 // Rome, 54 BC: the Forum and the edge of the Subura, condensed. The Curia is the one rebuilt by Sulla's son;
 // games were still held in temporary wooden arenas.
 const ARENA={x0:26,y0:54,x1:38,y1:64};
@@ -14,7 +14,7 @@ const props=[P('rostra',38,25.2,6,1.7,.95),P('statue',30,26,.9,.9,2.3),P('statue
  vexil(21.4,21),vexil(29.3,21),vexil(45,21.4),vexil(51.2,21.4),vexil(37.4,25.6),vexil(44.4,25.6),brazier(30.2,21.2),brazier(45.7,22),brazier(52.6,45),brazier(25,45),brazier(33.4,64.6),
  {k:'colon',over:1,x0:22,y0:25.4,x1:23.4,y1:43,h:2.8},{k:'porch',ax:'y',over:1,x0:42.6,y0:55,x1:46,y1:56.3,h:2},{k:'porch',ax:'x',over:1,x0:62,y0:58.6,x1:63.3,y1:63.4,h:2},{k:'porch',ax:'x',over:1,x0:13,y0:50.6,x1:14.3,y1:56.4,h:2.1},
  F(26,63.95,29,64.1),F(29,63.95,31,64.1),F(33,63.95,35.5,64.1),F(35.5,63.95,38,64.1),...[54,56.5,59,61.5].map(y=>F(37.95,y,38.1,y+2.5)),
- {k:'aqueduct',x0:4,y0:6,x1:66,y1:7.1,h:5.2},amph(50,56),amph(63.4,33),crate(64,40),crate(50,60),amph(41,36.2),P('cart',64.4,46.5,2,1,.9),P('altar',25.2,21.6,.8,.6,.8)];
+ ...aqueduct(4,66,6,5.2,20),amph(50,56),amph(63.4,33),crate(64,40),crate(50,60),amph(41,36.2),P('cart',64.4,46.5,2,1,.9),P('altar',25.2,21.6,.8,.6,.8)];
 export default()=>{const R={id:'roma',size:70,arena:ARENA,mat,buildings,props,amb:'city',spawn:[37,46.9],exits:[[3,47],[67,47],[52,67]],
  places:[{id:'forumr',x:38,y:31},{id:'curia',x:49,y:22},{id:'subura',x:46,y:57.2},{id:'arenar',x:32,y:65.6},{id:'pompey',x:15,y:53},{id:'carcer',x:59,y:20.4}],
  doors:[{x:48.8,y:21,to:'curia'},{x:46.4,y:56,to:'tavern'},{x:59.4,y:19.6,to:'carcer'},{x:62.8,y:61,to:'home',prop:'domusr'},{x:13.8,y:53.4,to:'domus'},{x:25.5,y:19,to:'temple'}],
