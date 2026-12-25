@@ -23,10 +23,13 @@ const P={
 };
 const NAME={menu:'m.menu',set:'m.set',save:'m.load',inv:'h.inv',char:'h.char',quests:'h.quests',map:'h.map',trade:'o.market',...NAMES};for(const k in PANELS)if(k!=='world')P[k]=(b,o)=>PANELS[k](b,ui,A,{el,btn,row,seg,stats,icon},o);
 function start(s){ui.close();$('title').classList.remove('on');ui.fade(()=>A.setup(s,'play'))}
-const sync=()=>{G.paused=!!(dlg||pan||fading)};
+const sync=()=>{G.paused=!!(dlg||pan||fading||turn)};
+// Phones held upright are asked to turn; the player may still choose to play upright.
+let turn=false,tall=false;const upright=matchMedia('(orientation:portrait) and (pointer:coarse)');
+const checkTurn=()=>{turn=upright.matches&&!tall;$('turn').classList.toggle('on',turn);sync()};
 export const ui={
- init(a){A=a;const m=$('menu');for(const k of['inv','char','quests','realm','map','menu']){const b=btn('','',()=>ui.open(k));b.dataset.p=k;b.innerHTML=`<svg viewBox="0 0 24 24"><path d="${ICON[k]}"/></svg>`;m.append(b)}ui.relabel()},
- relabel(){document.documentElement.lang=G.opt.lang;for(const k of['atk','blk','dge','lck','thr'])$('b-'+k).textContent=t('b.'+k);$('b-act').textContent=t(G.near?.k||'act.talk');$('b-horse').setAttribute('aria-label',t('horse'));for(const b of $('menu').children)b.setAttribute('aria-label',t(NAME[b.dataset.p]));$('load').children[1].textContent=t('load');if($('title').classList.contains('on'))ui.title()},
+ init(a){A=a;$('turn').lastChild.onclick=()=>{tall=true;checkTurn()};upright.addEventListener('change',checkTurn);checkTurn();const m=$('menu');for(const k of['inv','char','quests','realm','map','menu']){const b=btn('','',()=>ui.open(k));b.dataset.p=k;b.innerHTML=`<svg viewBox="0 0 24 24"><path d="${ICON[k]}"/></svg>`;m.append(b)}ui.relabel()},
+ relabel(){const T=$('turn').children;T[1].textContent=t('turn.t');T[2].textContent=t('turn.p');T[3].textContent=t('turn.o');document.documentElement.lang=G.opt.lang;for(const k of['atk','blk','dge','lck','thr'])$('b-'+k).textContent=t('b.'+k);$('b-act').textContent=t(G.near?.k||'act.talk');$('b-horse').setAttribute('aria-label',t('horse'));for(const b of $('menu').children)b.setAttribute('aria-label',t(NAME[b.dataset.p]));$('load').children[1].textContent=t('load');if($('title').classList.contains('on'))ui.title()},
  progress(p){$('load').querySelector('i').style.width=p*100+'%'},
  title(){$('load').classList.add('off');const T=$('title');T.replaceChildren();T.classList.add('on');const h=el('div');h.append(el('h1','','IMPERIVM'),el('p','',t('sub')));const m=el('div','m'),s=SV.slots().filter(Boolean).sort((a,b)=>b.stamp-a.stamp)[0];if(s)m.append(btn('',t('m.cont'),()=>start(s)));m.append(btn('',t('m.new'),ui.naming),btn('',t('m.load'),()=>ui.open('save')),btn('',t('m.set'),()=>ui.open('set')));T.append(h,m,el('footer','',t('m.foot')))},
  naming(){PANELS.create(ui.shell('m.new'),ui,A,{el,btn,seg})},
