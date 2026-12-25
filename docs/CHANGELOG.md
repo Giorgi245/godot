@@ -1,4 +1,10 @@
 # Изменения
+## 0.9.1
+- People are drawn by hand again, as in the first versions, with the newer smooth motion. Settings: Drawn / 3D.
+- No arrows, footprints or marks in the street by default; the goal is one quiet line. Settings: Markers.
+- iPhone from the Home Screen: the picture fills the whole glass, no strip below (checked by imitation, not on a device).
+- The web version replaces itself when a new one is out.
+
 ## 0.9
 - Новая графика: объёмные люди и животные с живыми движениями, здания и предметы отрисованы в 3D, мостовая, трава и вода с точными тенями.
 - Бой: касания складываются в серию, ранние нажатия запоминаются, боец делает шаг к врагу, удары чувствуются, камера держит обоих.
