@@ -1,0 +1,4 @@
+const N='imperium-0.9.0',F=["./","index.html","manifest.webmanifest","icon-180.png","icon-192.png","icon-512.png","art/alexandria.js","art/athenae.js","art/base.js","art/bibracte.js","art/capua.js","art/castra.js","art/common.js","art/montes.js","art/puteoli.js","art/roma.js","art/rooms.js","art/vibianum.js","art/villa.js","art/wild.js"];
+self.addEventListener('install',e=>e.waitUntil(caches.open(N).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('imperium-')&&n!==N).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request)))});
