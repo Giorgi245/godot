@@ -39,13 +39,13 @@ def cells(n, seed, relax=2):
         return c
     for _ in range(relax): P = np.array([(P[i]+np.mean(poly(P, i), axis=0)) % S for i in range(n)])
     return [(P[i], poly(P, i)) for i in range(n)]
-def stones(g, n, seed, m, gap, h, tilt=.02, bev=.03):
+def stones(g, n, seed, m, gap, h, tilt=.02, bev=.03, relax=1):
     r = random.Random(seed)
-    for p, c in cells(n, seed):
+    for p, c in cells(n, seed, relax):
         if len(c) < 3: continue
         c = [np.array(q) for q in c]; k = []; L = len(c)
         for i in range(L): # soften corners
-            a, b, d = c[i-1], c[i], c[(i+1) % L]; k += [b+(a-b)*.16, b+(d-b)*.16]
+            a, b, d = c[i-1], c[i], c[(i+1) % L]; k += [b+(a-b)*.09, b+(d-b)*.09]
         R = [q*(1-gap/max(.12, np.linalg.norm(q))) for q in k]; z = h*(.75+.5*r.random()); tx, ty = r.gauss(0, tilt), r.gauss(0, tilt); rn = r.random()
         for X, Y in wrap(p[0], p[1], 1.2):
             V = []; n_ = len(R)
@@ -93,9 +93,9 @@ def rock(g):
         for i in range(n): a = j*(n+1)+i; F.append((a, a+1, a+n+2, a+n+1))
     g.add(e, V, F, bevel=False); pebbles(g, 90, .06, stonem('#a19885', '#78705f'), 9); blades(g, 5000, .13, leaf('#5a6a2c', '#8f9248'), 6, 30, .0)
 @tx
-def road(g): soil(g, '#6d6250', '#57503c'); stones(g, 150, 11, stonem('#8d8a84', '#67655f', '#a09a8c', 7.), .022, .10, .025); blades(g, 5200, .08, leaf('#5a6b2e', '#8a9048'), 12)
+def road(g): soil(g, '#6d6250', '#57503c'); stones(g, 96, 11, stonem('#8d8a84', '#67655f', '#a09a8c', 7.), .022, .10, .025); blades(g, 5200, .08, leaf('#5a6b2e', '#8a9048'), 12)
 @tx
-def street(g): soil(g, '#857656', '#6b5f45'); stones(g, 330, 23, stonem('#b3a283', '#8d7f66', '#c4b598', 8.), .02, .09, .03); blades(g, 3800, .07, leaf('#65743a', '#949652'), 13)
+def street(g): soil(g, '#857656', '#6b5f45'); stones(g, 165, 23, stonem('#b3a283', '#8d7f66', '#c4b598', 8.), .014, .09, .02); blades(g, 3800, .07, leaf('#65743a', '#949652'), 13)
 @tx
 def flag(g):
     soil(g, '#7d6f52', '#655a42'); m = stonem('#d6c6a2', '#b6a583', '#c8b088', 6.); r = random.Random(4); rows = 10; h = S/rows

@@ -1,5 +1,5 @@
 import {HX,HY,ZS,sx,sy,inv,noise,hash,canvas,rng} from '../core/math.js';
-import {R as REG,matAt,M,SIZE,buildings,props,trees} from '../data/map.js';
+import * as GG from './groundgl.js';import {R as REG,matAt,M,SIZE,buildings,props,trees} from '../data/map.js';
 // Ground is generated per pixel in chunks, on demand, and kept in a small LRU cache.
 const C=320,K=1.5,cache=new Map();let tick=0;
 export const stats={chunks:0,ms:0};
@@ -27,8 +27,8 @@ export const shadowOff=h=>[.52*h,-.16*h];
 function shadow(c,b){const[dx,dy]=shadowOff(b.h),{x0,y0,x1,y1}=b;
  const p=[[x0,y0],[x0+dx,y0+dy],[x1+dx,y0+dy],[x1+dx,y1+dy],[x1,y1],[x0,y1]];c.beginPath();p.forEach(([x,y],i)=>c[i?'lineTo':'moveTo'](sx(x,y),sy(x,y)));c.closePath();c.fill()}
 // Rows are produced in small time slices so that walking never drops frames.
-function begin(i,j){const n=C*K,cv=canvas(n,n),c=cv.getContext('2d');return{i,j,n,cv,c,im:c.createImageData(n,n),py:0}}
-function step(J,until){const{i,j,n,cv,c,im}=J,d=im.data,o=[0,0,0,0],t=performance.now();
+function begin(i,j){if(GG.ready())return{i,j};const n=C*K,cv=canvas(n,n),c=cv.getContext('2d');return{i,j,n,cv,c,im:c.createImageData(n,n),py:0}}
+function step(J,until){if(GG.ready())return fast(J);const{i,j,n,cv,c,im}=J,d=im.data,o=[0,0,0,0],t=performance.now();
  while(J.py<n){const py=J.py++;for(let px=0;px<n;px++){const X=i*C+px/K,Y=j*C+py/K;color((X/HX+Y/HY)/2,(Y/HY-X/HX)/2,o);const q=(py*n+px)*4;d[q]=o[0];d[q+1]=o[1];d[q+2]=o[2];d[q+3]=255}if((py&3)===3&&performance.now()>until){stats.ms+=performance.now()-t;return null}}
  c.putImageData(im,0,0);c.setTransform(K,0,0,K,-i*C*K,-j*C*K);
  // grass blades, pebbles
@@ -38,8 +38,11 @@ function step(J,until){const{i,j,n,cv,c,im}=J,d=im.data,o=[0,0,0,0],t=performanc
  c.fillStyle='rgba(28,24,38,.10)';if(!REG.indoor)for(const b of[...buildings,...props].filter(b=>!['gate','colon','iwall','ship','boat','nets','straw','pool'].includes(b.k)))for(let k=0;k<4;k++)shadow(c,{...b,h:b.h*(1-k*.04),x0:b.x0+(k-1.5)*.03,y0:b.y0,x1:b.x1+(k-1.5)*.03,y1:b.y1});
  c.fillStyle='rgba(28,24,38,.13)';for(const t of trees){const s=t.k==='bush'?.5:1,X=sx(t.x+.35*s,t.y-.1*s),Y=sy(t.x+.35*s,t.y-.1*s);if(X<i*C-90||X>i*C+C+90||Y<j*C-60||Y>j*C+C+60)continue;for(let k=0;k<3;k++){c.beginPath();c.ellipse(X+10*s,Y,(t.k==='cypress'||t.k==='fir'?30:46)*s-k*7,(t.k==='cypress'||t.k==='fir'?11:21)*s-k*4,0,0,7);c.fill()}}
  stats.chunks++;stats.ms+=performance.now()-t;return cv}
+// Tiles from the shader: at once and finer. A few tall tufts and flowers are added by hand.
+export const kq={v:1.8};
+function fast({i,j}){const k=kq.v,n=Math.round(C*k),cv=canvas(n,n),c=cv.getContext('2d');GG.paint(c,i*C,j*C,k,n,n);c.setTransform(k,0,0,k,-i*C*k,-j*C*k);const r=rng(i*7919+j*104729+5);for(let q=0;q<150;q++){const X=i*C+r()*C,Y=j*C+r()*C,[x,y]=inv(X,Y),z=r(),f=r();if(x<0||y<0||x>SIZE||y>SIZE||matAt(x,y)!==M.GRASS)continue;const h=4+z*7,L=1-GG.shadeAt(x,y)*.45;c.lineWidth=.75;for(let b=-2;b<3;b++){const g=(b+3)*7;c.strokeStyle=`rgba(${(88+g+f*50)*L|0},${(100+g+f*22)*L|0},${(40+g*.4+f*18)*L|0},.85)`;c.beginPath();c.moveTo(X+b*.6,Y);c.quadraticCurveTo(X+b*1.1,Y-h*.6,X+b*2.2+(f-.5)*3,Y-h*(1-Math.abs(b)*.13));c.stroke()}if(z<.07){c.fillStyle=f<.4?'#b8452f':f<.7?'#e8dfb8':'#c9a53c';c.beginPath();c.arc(X+(f-.5)*3,Y-h,1.3,0,7);c.fill()}}stats.chunks++;return cv}
 let job=null;export function resetGround(){cache.clear();job=null}
 export function drawGround(c,x0,y0,x1,y1,ms=5){tick++;const a=Math.floor(x0/C),b=Math.floor(x1/C),e=Math.floor(y0/C),f=Math.floor(y1/C);let miss=0,want=null,wd=1e9;const mi=(a+b)/2,mj=(e+f)/2;
  for(let j=e-1;j<=f+1;j++)for(let i=a-1;i<=b+1;i++){const k=i+','+j,v=cache.get(k),vis=i>=a&&i<=b&&j>=e&&j<=f;if(v){v.t=tick;if(vis)c.drawImage(v.cv,i*C,j*C,C+.6,C+.6)}else{const d=Math.hypot(i-mi,j-mj)+(vis?0:50);if(d<wd){wd=d;want=[i,j]}if(vis){miss++;c.fillStyle=REG.indoor?'#1a110e':'#7f7c4e';c.fillRect(i*C,j*C,C+1,C+1)}}}
  const until=performance.now()+ms;while(want&&performance.now()<until){if(!job)job=begin(...want);const r=step(job,until);if(!r)break;cache.set(job.i+','+job.j,{cv:r,t:tick});job=null;want=null;wd=1e9;for(let j=e-1;j<=f+1;j++)for(let i=a-1;i<=b+1;i++)if(!cache.has(i+','+j)){const d=Math.hypot(i-mi,j-mj)+(i>=a&&i<=b&&j>=e&&j<=f?0:50);if(d<wd){wd=d;want=[i,j]}}}
- const cap=Math.max(48,(b-a+3)*(f-e+3)+6);while(cache.size>cap){let o=null,m=1e9;for(const[k,v]of cache)if(v.t<m){m=v.t;o=k}cache.delete(o)}return miss}
+ const cap=Math.max(GG.ready()?26:48,(b-a+3)*(f-e+3)+6);while(cache.size>cap){let o=null,m=1e9;for(const[k,v]of cache)if(v.t<m){m=v.t;o=k}cache.delete(o)}return miss}
