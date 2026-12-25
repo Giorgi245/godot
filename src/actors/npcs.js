@@ -1,16 +1,16 @@
 import {G,hour} from '../core/state.js';import {path,free} from '../world/nav.js';import {angDiff,hash,dist} from '../core/math.js';import {PEOPLE,CROWD,crowdDef} from '../data/people.js';import {inYears} from '../systems/calendar.js';
 export const placeKey=()=>G.S.inner?G.S.region+':'+G.S.inner.to:G.S.region;
 // Historical people are only where the sources place them on that date.
-const present=q=>(!q.on||!!q.on(G.S))&&(!q.when||q.when.some(inYears)||!!(q.saved&&G.S.hist.saved));
+export const present=q=>(!q.on||!!q.on(G.S))&&(!q.when||q.when.some(inYears)||!!(q.saved&&G.S.hist.saved));
 export function spawn(){const key=placeKey(),D={...(PEOPLE[key]||{})},C=CROWD[key];if(C)for(let i=0;i<C.n;i++)D['cit'+i]=crowdDef(key,i);
  G.actors=Object.keys(D).filter(id=>{const q=D[id];return present(q)&&!(q.comp&&(G.S.party.includes(id)||G.S.comps[id]?.gone))&&!(G.S.dead[id]&&!q.cit)}).map((id,i)=>make(id,D[id],i));return G.actors}
 function make(id,q,i){const o={id,npc:1,def:q,look:q.look,x:0,y:0,a:0,anim:hash(i,3)*9,seed:hash(i,9),speed:0,phase:0,state:'idle',route:[],wait:0,hidden:false,home:q.home,armor:q.armor,helmet:q.helmet,shield:q.shield};if(q.guard)Object.assign(o,{armor:'hamata',helmet:'galea',weapon:'hasta',shield:q.legion?'scutum':null,drawn:1});if(q.drill)o.drawn=1;if(q.prop)o.look=null;place(o);return o}
 // People of a story appear and leave as it moves on, without reloading the town.
 export function refresh(){const D=PEOPLE[placeKey()]||{};G.actors=G.actors.filter(a=>!a.npc||a.life||a.comp||!a.def.on||present(a.def));for(const id in D)if(D[id].on&&present(D[id])&&!G.S.dead[id]&&!G.actors.some(a=>a.id===id))G.actors.push(make(id,D[id],id.length))}
-function slot(D,h){let s=D.sched[0];for(const q of D.sched)if(h>=q[0])s=q;return s}
+export function spot(D,h){let s=D.sched[0];for(const q of D.sched)if(h>=q[0])s=q;return s}
 function goalOf(o){const D=o.def,h=hour();if(D.patrol)return{x:D.patrol[o.pi||0][0],y:D.patrol[o.pi||0][1],patrol:1};if(D.sit)return{x:D.sit[0],y:D.sit[1],a:-1.57,st:'sit',k:'sit'};
  if(D.cit){if(h<D.h0||h>D.h1||G.weather>.7&&o.seed>.6)return{x:D.home[0],y:D.home[1],st:'home',k:'home'};return{cit:1}}
- const s=slot(D,h);return{x:s[1],y:s[2],a:s[3],st:s[4],k:s[0]+','+s[1]}}
+ const s=spot(D,h);return{x:s[1],y:s[2],a:s[3],st:s[4],k:s[0]+','+s[1]}}
 export function place(o){const g=goalOf(o);if(g.cit){const sp=o.def.spots,s=sp[Math.floor(hash(G.S.min|0,o.seed*999)*sp.length)];o.x=s[0]+o.seed*.6;o.y=s[1]+o.seed*.4;o.a=o.seed*6;o.state='idle';o.wait=2+o.seed*7}else{if(o.def.patrol)o.pi=Math.floor(o.seed*o.def.patrol.length);const q=o.def.patrol?goalOf(o):g;o.x=q.x;o.y=q.y;o.a=q.a||0;o.state=g.st==='home'?'idle':g.st||'idle';o.key=g.k}o.hidden=g.st==='home';o.route=[]}
 export const placeAll=()=>{G.actors=G.actors.filter(a=>!a.life&&(!a.npc||present(a.def)));refresh();G.actors.forEach(a=>a.npc&&!a.follow&&place(a))};
 let budget=0,frame=0;export function updateNpcs(dt){budget=1;frame++;const h=hour(),P=G.player;for(const o of G.actors){if(!o.npc||o.def.prop)continue;o.anim+=dt;

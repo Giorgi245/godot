@@ -6,7 +6,7 @@ export const stats={chunks:0,ms:0};
 function voro(x,y){let a=9,b=9,id=0;const i=Math.floor(x),j=Math.floor(y);
  for(let p=-1;p<2;p++)for(let q=-1;q<2;q++){const u=i+p,v=j+q,dx=u+.15+hash(u,v)*.7-x,dy=v+.15+hash(u+91,v+17)*.7-y,d=dx*dx+dy*dy;if(d<a){b=a;a=d;id=hash(u+5,v+3)}else if(d<b)b=d}
  return[Math.sqrt(b)-Math.sqrt(a),id]}
-function color(x,y,o){
+export function color(x,y,o){
  const m=(x<0||y<0||x>SIZE||y>SIZE)?(REG.indoor?M.VOID:REG.deck||REG.sea&&y>SIZE?M.WATER:M.GRASS):matAt(x,y),n=noise(x*.35+40,y*.35),n2=noise(x*3,y*3),f=noise(x*17,y*17),g=noise(x*42,y*42);let r,gg,b;
  if(m===M.VOID){o[0]=22;o[1]=15;o[2]=12;o[3]=m;return}
  if(m===M.GRASS){const dry=(n*.75+n2*.25)*(REG.cold?.55:1);r=92+dry*62;gg=101+dry*32;b=48+dry*26;const s=(f-.5)*34+(g-.5)*30;r+=s;gg+=s;b+=s*.6;if(REG.dry){const k=REG.dry*.7;r+=(196-r)*k+s*.3;gg+=(168-gg)*k+s*.3;b+=(118-b)*k+s*.3}}

@@ -1,6 +1,6 @@
 import {G,give,take,has,gain,hour,day,rep,fame,att,syncGear,newState,repKey} from '../core/state.js';import {clamp,dist,hash} from '../core/math.js';import {ITEMS} from '../data/items.js';import {R,ARENA,places,REGIONS} from '../data/map.js';import * as scene from '../world/scene.js';import {free} from '../world/nav.js';
 import {spawn,placeAll,refresh} from '../actors/npcs.js';import * as C from './combat.js';import * as CP from './comps.js';import * as CR from './crime.js';import * as AR from './army.js';import {Battle,host} from './battle.js';import * as snd from './audio.js';import * as SV from './save.js';import {t,money} from './i18n.js';import {advance} from './time.js';import {route,SPEED} from '../data/world.js';import {startEncounter,pickEncounter} from './encounters.js';import {EST} from './estate.js';import {infl} from './politics.js';
-import * as life from './life.js';
+import * as life from './life.js';import {started} from './guide.js';
 import * as FAM from './family.js';
 let ui;export const useUi=u=>ui=u;
 export const ok={k:'o.ok',f:()=>null};
@@ -15,10 +15,10 @@ function campActors(){if(G.S.flags.camp)return;const mk=(k,x,y,a)=>{const f=C.ma
 function fortActors(){if(G.S.flags.fort)return;[['captain',15.4,12.4,.8,{hp:118,pow:.94,name:'foe.raiderchief',weapon:'spatha',armor:'leather',helmet:null,shield:'parma',look:{...C.FOES.raider.look,cloak:'#5f1f2a',scar:1}}],['raider',12.4,12,.4],['raider',13.6,15,-.8],['bandit',16.6,14,2.6]].forEach(([k,x,y,a,m],i)=>{const f=C.makeFoe(k,x,y,m);f.fort=1;f.drawn=0;f.a=a;f.state=i?'sit':'idle';G.actors.push(f)})}
 const R0=r=>r==='puteoli'?[35.4,50]:r==='athenae'?[28.7,49]:r==='alexandria'?[21.7,50]:null;
 export const act={
- refresh,
+ refresh,guide:k=>started(k),walkTo(x,y){ui.fade(()=>{advance(Math.max(4,dist(G.player,{x,y})*(G.S.mounted?.4:.9)));let q=[x,y];for(let i=0;i<40&&!free(...q);i++)q=[x+Math.cos(i*2.4)*(.4+i*.06),y+Math.sin(i*2.4)*(.4+i*.06)];put(q[0],q[1]);placeAll()})},
  autosave(){if(!G.fight&&!G.naval&&G.mode==='play')SV.save(0)},
  pass(min,after){ui.fade(()=>{advance(min);after?.();placeAll();act.autosave()})},
- async go(region,at){const S=G.S;S.region=region;S.inner=null;S.trip=region==='road'?S.trip:null;await build();const q=at||R.spawn;put(q[0],q[1]);G.actors.filter(a=>a.comp).forEach((a,i)=>{a.x=q[0]-.8+i*.8;a.y=q[1]+.7;if(!free(a.x,a.y)){a.x=q[0];a.y=q[1]}});if(REGIONS[region]){if(!S.seen['r.'+region]){S.seen['r.'+region]=1;setTimeout(()=>ui.toast('arrived',{p:t('reg.'+region)}),700)}if(S.party.includes('iris'))act.irisHome?.()}act.autosave()},
+ async go(region,at){const S=G.S;S.region=region;S.inner=null;S.trip=region==='road'?S.trip:null;await build();const q=at||R.spawn;put(q[0],q[1]);G.actors.filter(a=>a.comp).forEach((a,i)=>{a.x=q[0]-.8+i*.8;a.y=q[1]+.7;if(!free(a.x,a.y)){a.x=q[0];a.y=q[1]}});if(REGIONS[region]){if(!S.seen['r.'+region]){S.seen['r.'+region]=1;(S.queue||=[]).push({rg:region})}if(S.party.includes('iris'))act.irisHome?.()}act.autosave()},
  enter(d){ui.fade(async()=>{const p=G.player;G.S.mounted=p.mounted=false;G.S.inner={to:d.to,prop:d.prop,ret:[p.x,p.y+.15]};await build();put(R.spawn[0],R.spawn[1],-1.57);G.actors.filter(a=>a.comp).forEach((a,i)=>{a.x=R.spawn[0]+(i?.9:-.9);a.y=R.spawn[1]-.2});placeAll()})},
  leave(){ui.fade(async()=>{const r=G.S.inner.ret;G.S.inner=null;await build();put(r[0],r[1],1.57);placeAll();act.autosave()})},
  rest(cost){ui.fade(()=>{const S=G.S,h=hour();let m=(7-h)*60;if(m<=120)m+=1440;if(h<16&&h>7)m=480;advance(m,1);for(const id of S.party){const c=CP.state(id);c.hp=100}G.actors.forEach(a=>{if(a.comp)a.hp=a.max});placeAll();act.autosave();ui.toast('slept')})},
@@ -51,7 +51,7 @@ export const act={
  camp(){const foes=G.actors.filter(a=>a.camp);act.fight({foes,win(L){act.campDone('fought');G.S.money+=40;note('camp.won',L)},lose(){const S=G.S,l=Math.floor(S.money/2);S.money-=l;ui.fade(()=>{advance(600);const p=G.player;p.hp=35;put(33.4,41.6);p.state='idle';G.actors=G.actors.filter(a=>!a.foe);campActors();placeAll();note('camp.lost',{m:money(l)},'philon');act.autosave()})}})},
  campDone(how){const S=G.S;S.flags.camp=how;give('strongbox');if((S.q.road||0)<2){S.q.road=2;ui.toast('quest.updated')}if(how==='fought')rep('town',5);G.actors=G.actors.filter(a=>!a.camp);act.autosave()},
  campLeave(){put(9.6,16)},
- use(e){const I=ITEMS[e.id],p=G.player,S=G.S;if(e.id==='strongbox'){take('strongbox');S.money+=480;S.q.road=4;CP.judge('steal',4);snd.sfx('coin');ui.toast('box.opened',{m:money(480)});act.autosave();return}if(I.slot!=='f')return;if(!take(e.id))return;p.hp=Math.min(100,p.hp+(I.heal||0));S.food=Math.min(100,S.food+(I.food||0));if(e.id==='salve'){S.inj.arm=Math.max(0,S.inj.arm-240);S.inj.leg=Math.max(0,S.inj.leg-240)}snd.sfx('eat');p.state='use';p.useT=.8},
+ use(e){const I=ITEMS[e.id],p=G.player,S=G.S;if(e.id==='strongbox'){take('strongbox');S.money+=480;S.q.road=4;CP.judge('steal',4);snd.sfx('coin');ui.toast('box.opened',{m:money(480)});act.autosave();return}if(I.slot!=='f')return;if(!take(e.id))return;S.flags.ate=1;p.hp=Math.min(100,p.hp+(I.heal||0));S.food=Math.min(100,S.food+(I.food||0));if(e.id==='salve'){S.inj.arm=Math.max(0,S.inj.arm-240);S.inj.leg=Math.max(0,S.inj.leg-240)}snd.sfx('eat');p.state='use';p.useT=.8},
  // crime
  steal(a){const c=CR.stealChance(a);gain('stealth',1.2);if(Math.random()*100<c){const S=G.S,m=Math.round((a.def.cit?6:20)+Math.random()*(a.def.look?.toga?90:36));S.money+=m;a.robbed=day();CP.judge('steal');snd.sfx('coin');ui.toast('cr.got',{m:money(m)});return}a.talk=0;if(CR.offend('theft',null,1.3))ui.toast('cr.seen')},
  goods(s){const c=CR.stealChance(null,40);gain('stealth',1.4);if(Math.random()*100<c){const id={food:'grain',cloth:'wool',pots:'pottery'}[s.g]||'wine',n=1+Math.floor(Math.random()*2);give(id,n);s.took=day();CP.judge('steal');snd.sfx('coin');ui.toast('cr.item',{i:t('i.'+id)})}else ui.toast(CR.offend('theft',null,1.2)?'cr.seen':'cr.fail')},

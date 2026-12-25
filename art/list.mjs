@@ -1,0 +1,1 @@
+import {build} from 'esbuild';import {execFileSync} from 'child_process';const o=process.argv[2]+'.gen.mjs';await build({entryPoints:[new URL('list.js',import.meta.url).pathname],bundle:true,platform:'node',format:'esm',outfile:o,logLevel:'error'});console.log(execFileSync('node',[o,process.argv[2]]).toString().trim());
